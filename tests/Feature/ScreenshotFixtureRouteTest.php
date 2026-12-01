@@ -12,15 +12,36 @@ use Workbench\App\Filament\Pages\DiscoveryScreenshotFixturePage;
 uses(SiteDiscoveryTestCase::class);
 uses(CreatesAdminUser::class);
 
+beforeEach(function (): void {
+    $this->screenshotEnvironment = [
+        'CAPELL_SCREENSHOT_FIXTURE' => getenv('CAPELL_SCREENSHOT_FIXTURE'),
+        'CAPELL_SCREENSHOT_APP_PATH' => getenv('CAPELL_SCREENSHOT_APP_PATH'),
+    ];
+});
+
+// The fixture switches are process environment, so a later package's fixture route would see them.
+afterEach(function (): void {
+    foreach ($this->screenshotEnvironment as $key => $value) {
+        putenv($value === false ? $key : $key . '=' . $value);
+    }
+});
+
+function selectDisposableDiscoveryFixtureApplication(): void
+{
+    putenv('CAPELL_SCREENSHOT_FIXTURE=record-state');
+    putenv('CAPELL_SCREENSHOT_APP_PATH=' . base_path());
+}
+
 it('keeps discovery fixtures absent by default', function (string $screen): void {
-    config(['capell-site-discovery.screenshot_fixtures_enabled' => false]);
+    putenv('CAPELL_SCREENSHOT_FIXTURE');
+    putenv('CAPELL_SCREENSHOT_APP_PATH');
     require __DIR__ . '/../../workbench/routes/screenshot-fixtures.php';
 
     $this->get('/screenshot-fixtures/site-discovery/' . $screen)->assertNotFound();
 })->with(['html-sitemap-page', 'xml-sitemap-output', 'public-url-registry-page']);
 
-it('renders bounded read-only sitemap fixtures when opted in', function (string $screen, string $marker): void {
-    config(['capell-site-discovery.screenshot_fixtures_enabled' => true]);
+it('renders bounded read-only sitemap fixtures in the selected disposable application', function (string $screen, string $marker): void {
+    selectDisposableDiscoveryFixtureApplication();
     require __DIR__ . '/../../workbench/routes/screenshot-fixtures.php';
 
     $this->get('/screenshot-fixtures/site-discovery/' . $screen)
@@ -46,7 +67,7 @@ it('projects a small representative queue through the real repair action', funct
 
 it('renders the actual registry page with bounded fixture rows', function (): void {
     $this->actingAsAdmin();
-    config(['capell-site-discovery.screenshot_fixtures_enabled' => true]);
+    selectDisposableDiscoveryFixtureApplication();
     $page = Livewire::test(DiscoveryScreenshotFixturePage::class)
         ->assertSee('https://studio.example/workshops')
         ->assertSee('data-public-url-repair-queue', false);
@@ -57,7 +78,7 @@ it('renders the actual registry page with bounded fixture rows', function (): vo
 
 it('redirects an authenticated fixture request to the workbench registry page', function (): void {
     $this->actingAsAdmin();
-    config(['capell-site-discovery.screenshot_fixtures_enabled' => true]);
+    selectDisposableDiscoveryFixtureApplication();
     require __DIR__ . '/../../workbench/routes/screenshot-fixtures.php';
 
     $this->get('/screenshot-fixtures/site-discovery/public-url-registry-page')
@@ -69,16 +90,48 @@ it('redirects an authenticated fixture request to the workbench registry page', 
 
 it('rejects the registry component outside local and testing', function (): void {
     $this->actingAsAdmin();
-    config(['capell-site-discovery.screenshot_fixtures_enabled' => true]);
+    selectDisposableDiscoveryFixtureApplication();
     app()->instance('env', 'production');
 
     expect(fn () => resolve(DiscoveryScreenshotFixturePage::class)->mount())->toThrow(NotFoundHttpException::class);
 });
 
-it('keeps opted-in fixture routes unavailable outside local and testing', function (): void {
+it('keeps the registry component closed in an application that is not selected, whatever its flag says', function (): void {
+    // The page once trusted the package flag, which testbench.yaml turned on for every local checkout.
+    $this->actingAsAdmin();
     config(['capell-site-discovery.screenshot_fixtures_enabled' => true]);
+    putenv('CAPELL_SCREENSHOT_FIXTURE');
+    putenv('CAPELL_SCREENSHOT_APP_PATH');
+
+    expect(fn () => resolve(DiscoveryScreenshotFixturePage::class)->mount())->toThrow(NotFoundHttpException::class);
+});
+
+it('keeps selected fixture routes unavailable outside local and testing', function (): void {
+    selectDisposableDiscoveryFixtureApplication();
     require __DIR__ . '/../../workbench/routes/screenshot-fixtures.php';
     app()->instance('env', 'production');
 
     $this->get('/screenshot-fixtures/site-discovery/html-sitemap-page')->assertNotFound();
 });
+
+it('keeps discovery fixtures closed in a selected application that is not disposable', function (string $screen): void {
+    // The routes once trusted their own switch, which testbench.yaml turns on for every local checkout, so a
+    // developer's own application served them. Only FixtureState decides now, and it wants a disposable application.
+    $this->actingAsAdmin();
+    config(['capell-site-discovery.screenshot_fixtures_enabled' => true]);
+    $application = sys_get_temp_dir() . '/capell-not-disposable-' . bin2hex(random_bytes(6));
+    mkdir($application, 0700);
+    $basePath = base_path();
+    putenv('CAPELL_SCREENSHOT_FIXTURE=record-state');
+    putenv('CAPELL_SCREENSHOT_APP_PATH=' . $application);
+    app()->setBasePath((string) realpath($application));
+
+    try {
+        require __DIR__ . '/../../workbench/routes/screenshot-fixtures.php';
+
+        $this->get('/screenshot-fixtures/site-discovery/' . $screen)->assertNotFound();
+    } finally {
+        app()->setBasePath($basePath);
+        rmdir($application);
+    }
+})->with(['html-sitemap-page', 'xml-sitemap-output', 'public-url-registry-page']);
