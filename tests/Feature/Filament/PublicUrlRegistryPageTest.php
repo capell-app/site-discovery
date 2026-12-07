@@ -188,6 +188,7 @@ it('declares the public url registry page in the package manifest', function ():
 
     expect($contributes)->toContain([
         'type' => 'admin-page',
+        'label' => 'Public URL Registry',
         'class' => PublicUrlRegistryPageContribution::class,
         'pageClass' => PublicUrlRegistryPage::class,
         'labelKey' => 'capell-site-discovery::generic.public_url_registry',

@@ -42,6 +42,7 @@
     "contributes": [
         {
             "type": "admin-page",
+            "label": "Public URL Registry",
             "class": "Capell\\SiteDiscovery\\Manifest\\PublicUrlRegistryPageContribution",
             "pageClass": "Capell\\SiteDiscovery\\Filament\\Pages\\PublicUrlRegistryPage",
             "labelKey": "capell-site-discovery::generic.public_url_registry",
@@ -61,6 +62,9 @@
             "enabledWhen": "capell-site-discovery.incremental_sitemap_schedule.enabled=true"
         }
     ],
+    "uninstall": {
+        "dataBehaviour": "keeps"
+    },
     "database": {
         "migrations": false,
         "settings": false,

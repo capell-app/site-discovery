@@ -5,9 +5,9 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "48739ba5261655050ad9d07fa6aafe58c7991bdb",
+                "commit": "3c096a9940bb7f6d79d427014b15d6d3c7b7fcd2",
                 "providers": {
-                    "Providers/SiteDiscoveryServiceProvider.php": "e6c30371c2bfab3d0481132cb1728182095a42a0984e0f9f98b58edaa26a0d0a"
+                    "Providers/SiteDiscoveryServiceProvider.php": "951d4ff5eb6d602a0d8afabc1348e0b4f4ac56f9b8c64fded2a20c482c2fa703"
                 },
                 "configure": null
             },

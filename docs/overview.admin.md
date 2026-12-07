@@ -4,7 +4,7 @@ Site Discovery builds the public HTML and XML sitemap outputs for enabled Capell
 
 ## Where to work
 
-- Open **Monitoring > Public URL Registry**. It opens on **Needs attention** and lists only URLs missing from an eligible output. **Cannot be checked** lists URLs whose outputs have no coverage provider, and **All URLs** shows the complete inventory.
+- Open **Reports > Public URL Registry**. It opens on **Needs attention** and lists only URLs missing from an eligible output. **Cannot be checked** lists URLs whose outputs have no coverage provider, and **All URLs** shows the complete inventory.
 - Filter the queue by **Output** and **Site**, or open **Advanced filters** for source package, language, indexability, sitemap eligibility, and AI-discovery eligibility. Each row keeps the complete eligibility and five-output matrix under **Full eligibility and output matrix**.
 - Use **Sitemap** from the existing **Pages** or **Sites** screens to open Capell's shared sitemap workflow. These actions are links to that workflow, not direct regeneration buttons for the current record.
 - The package also contributes the global sitemap generation tool and the public HTML sitemap page type. The XML route uses the configured `capell.sitemap.xml_path`, which defaults to `/sitemap.xml` and also supports a site path prefix. The previous `/sitemap-xml` path permanently redirects (301) to the configured path, keeping any path prefix and `?p=N` chunk, so existing links and crawlers keep working.
