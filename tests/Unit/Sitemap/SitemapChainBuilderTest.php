@@ -295,3 +295,36 @@ it('handles empty children array', function (): void {
 
     expect($result->children)->toBeNull();
 });
+
+it('hangs the children from the nearest page that has a url when the starting page has none', function (): void {
+    $parent = Page::factory()->published()->withTranslations()->create(['parent_id' => null, 'name' => 'Parent Page']);
+    $child = Page::factory()->published()->parent($parent)->withTranslations()->create(['name' => 'Child Page']);
+    $child->pageUrls()->delete();
+    $child->refresh();
+
+    /** @var Collection<int, SitemapPageData> $children */
+    $children = new Collection([new SitemapPageData(label: 'Grandchild', url: '/grandchild')]);
+
+    $nodes = SitemapChainBuilder::buildFromNearestPageWithUrl($child, $children);
+
+    $top = $nodes->first();
+
+    expect($nodes)->toHaveCount(1)
+        ->and($top)->toBeInstanceOf(SitemapPageData::class)
+        ->and($top?->pageId)->toBe($parent->id);
+
+    throw_unless($top instanceof SitemapPageData, RuntimeException::class, 'Expected a sitemap node.');
+
+    expect(sitemapChainFirstChild($top)->url)->toBe('/grandchild');
+});
+
+it('returns the children flat when no page in the chain has a url', function (): void {
+    $page = Page::factory()->published()->withTranslations()->create(['parent_id' => null]);
+    $page->pageUrls()->delete();
+    $page->refresh();
+
+    /** @var Collection<int, SitemapPageData> $children */
+    $children = new Collection([new SitemapPageData(label: 'Only child', url: '/only-child')]);
+
+    expect(SitemapChainBuilder::buildFromNearestPageWithUrl($page, $children)->pluck('url')->all())->toBe(['/only-child']);
+});

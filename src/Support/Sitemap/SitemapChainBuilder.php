@@ -35,6 +35,14 @@ final class SitemapChainBuilder
 
         $ancestor = $page->parent;
         while ($ancestor !== null) {
+            // A page without a URL (its URL row was taken over by a redirect, say) is not a sitemap
+            // node. Skip it and keep climbing, so one such page cannot fail the whole site's sitemap.
+            if (! $ancestor->pageUrl instanceof PageUrl) {
+                $ancestor = $ancestor->parent;
+
+                continue;
+            }
+
             $node = new SitemapPageData(
                 label: $ancestor->translation->label ?? $ancestor->name,
                 url: self::pageUrl($ancestor),
@@ -51,6 +59,26 @@ final class SitemapChainBuilder
         }
 
         return $node;
+    }
+
+    /**
+     * Hang the children from the nearest page with a URL, starting at the given page and climbing.
+     * Returns the children flat when no page in the chain has a URL.
+     *
+     * @param  Collection<int, SitemapPageData>  $children
+     * @return Collection<int, SitemapPageData>
+     */
+    public static function buildFromNearestPageWithUrl(?Page $page, Collection $children, bool $withEditUrl = false): Collection
+    {
+        while ($page instanceof Page && ! $page->pageUrl instanceof PageUrl) {
+            $page = $page->parent;
+        }
+
+        if (! $page instanceof Page) {
+            return $children;
+        }
+
+        return collect([self::build($page, $children, $withEditUrl)]);
     }
 
     private static function resolveChangeFrequency(Page $page): string
