@@ -5,7 +5,7 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "3c096a9940bb7f6d79d427014b15d6d3c7b7fcd2",
+                "commit": "fc4ac63fb1e9f7ea1029e66ed8a685ff3a7ed2c7",
                 "providers": {
                     "Providers/SiteDiscoveryServiceProvider.php": "951d4ff5eb6d602a0d8afabc1348e0b4f4ac56f9b8c64fded2a20c482c2fa703"
                 },

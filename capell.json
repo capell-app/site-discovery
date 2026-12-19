@@ -23,7 +23,7 @@
             "capell-app/frontend"
         ],
         "supports": [
-            "capell-app/agent-delivery",
+            "capell-app/api",
             "capell-app/search",
             "capell-app/seo-suite",
             "capell-app/url-manager"

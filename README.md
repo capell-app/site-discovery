@@ -92,6 +92,6 @@ Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 - [Capell content language plan](../../docs/CONTENT_LANGUAGE_PLAN.md)
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)
 - [Capell and package ERD notes](../../docs/erd/capell-and-package-erds.md)
-- Related packages: [Discovery Foundation](../discovery-foundation/README.md), [Agent Delivery](../agent-delivery/README.md), [Search](../search/README.md), [SEO Checks](../seo-suite/README.md), [Redirects](../url-manager/README.md).
+- Related packages: [Discovery Foundation](../discovery-foundation/README.md), [API](../api/README.md), [Search](../search/README.md), [SEO Checks](../seo-suite/README.md), [Redirects](../url-manager/README.md).
 
 <!-- prettier-ignore-end -->

@@ -355,7 +355,7 @@ it('preserves source package tracking and explicit AI discovery eligibility', fu
             return collect([
                 new PublicUrlData(
                     canonicalUrl: 'https://example.test/ai-reference',
-                    sourcePackage: 'capell-app/agent-delivery',
+                    sourcePackage: 'capell-app/api',
                     site: $this->site,
                     language: $this->language,
                     contentType: PublicUrlContentType::Other,
@@ -371,7 +371,7 @@ it('preserves source package tracking and explicit AI discovery eligibility', fu
     $entries = BuildPublicUrlRegistryAction::run();
 
     expect($entries)->toHaveCount(1)
-        ->and($entries->first()?->sourcePackage)->toBe('capell-app/agent-delivery')
+        ->and($entries->first()?->sourcePackage)->toBe('capell-app/api')
         ->and($entries->first()?->contentType)->toBe(PublicUrlContentType::Other)
         ->and($entries->first()?->isSitemapEligible)->toBeTrue()
         ->and($entries->first()?->isAiDiscoveryEligible)->toBeFalse();
