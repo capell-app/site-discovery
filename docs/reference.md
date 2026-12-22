@@ -53,6 +53,7 @@ Site Discovery is an **Available** Capell package in the **Capell Search & SEO**
 ### Listeners
 
 - `EnsureSitemapPagesAfterCapellInstalled`
+- `ForgetSitemapPageListOnPageChange`
 - `RegenerateSitemapsOnPageDeleted`
 - `RegenerateSitemapsOnPageSaved`
 - `RegenerateSitemapsOnSiteCreated`
@@ -70,6 +71,7 @@ Site Discovery is an **Available** Capell package in the **Capell Search & SEO**
 - `DiscoverPublicPagesAction`
 - `DiscoverPublicUrlsAction`
 - `EnsureSitemapPagesAction`
+- `ForgetSitemapPageListAction`
 - `GenerateSitemapAction`
 - `GenerateSitemapIncrementallyAction`
 - `NotifyPageUrlChangesAction`

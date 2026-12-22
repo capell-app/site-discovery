@@ -117,6 +117,7 @@ class SitemapPageCreator
             ], [
                 'meta' => [
                     'slug' => 'sitemap',
+                    'description' => __('capell-site-discovery::generic.sitemap_meta_description', [], $language->code),
                 ],
                 'title' => __('capell-site-discovery::generic.sitemap'),
             ]);

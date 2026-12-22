@@ -20,8 +20,10 @@ use Capell\Core\Events\PageSaved;
 use Capell\Core\Events\SiteCreated;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\Blueprint;
+use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Site;
 use Capell\Core\Models\SiteDomain;
+use Capell\Core\Models\Translation;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\Packages\RouteGroupIsolation;
 use Capell\Core\Support\PublicRead\PublicReadWithdrawalSteps;
@@ -34,6 +36,7 @@ use Capell\SiteDiscovery\Filament\Extenders\Site\SitemapSiteHeaderActionExtender
 use Capell\SiteDiscovery\Filament\Extenders\Site\SitemapSiteRecordActionExtender;
 use Capell\SiteDiscovery\Filament\Pages\PublicUrlRegistryPage;
 use Capell\SiteDiscovery\Listeners\Sitemap\EnsureSitemapPagesAfterCapellInstalled;
+use Capell\SiteDiscovery\Listeners\Sitemap\ForgetSitemapPageListOnPageChange;
 use Capell\SiteDiscovery\Listeners\Sitemap\RegenerateSitemapsOnPageDeleted;
 use Capell\SiteDiscovery\Listeners\Sitemap\RegenerateSitemapsOnPageSaved;
 use Capell\SiteDiscovery\Listeners\Sitemap\RegenerateSitemapsOnSiteCreated;
@@ -268,6 +271,12 @@ final class SiteDiscoveryServiceProvider extends AbstractPackageServiceProvider
         $events = $this->app->make(Dispatcher::class);
         $events->listen(PageSaved::class, RegenerateSitemapsOnPageSaved::class);
         $events->listen(PageDeleted::class, RegenerateSitemapsOnPageDeleted::class);
+        $events->listen(PageSaved::class, [ForgetSitemapPageListOnPageChange::class, 'onPageSaved']);
+        $events->listen(PageDeleted::class, [ForgetSitemapPageListOnPageChange::class, 'onPageSaved']);
+        $events->listen('eloquent.saved: ' . PageUrl::class, [ForgetSitemapPageListOnPageChange::class, 'onPageUrlChanged']);
+        $events->listen('eloquent.deleted: ' . PageUrl::class, [ForgetSitemapPageListOnPageChange::class, 'onPageUrlChanged']);
+        $events->listen('eloquent.saved: ' . Translation::class, [ForgetSitemapPageListOnPageChange::class, 'onTranslationChanged']);
+        $events->listen('eloquent.deleted: ' . Translation::class, [ForgetSitemapPageListOnPageChange::class, 'onTranslationChanged']);
         $this->callAfterResolving(PublicReadWithdrawalSteps::class, static function (PublicReadWithdrawalSteps $steps): void {
             $steps->register(SitemapPublicReadWithdrawalStep::KEY, static fn (?int $siteId) => resolve(SitemapPublicReadWithdrawalStep::class)($siteId));
         });

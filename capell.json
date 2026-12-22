@@ -161,8 +161,8 @@
         "adminQueryBudget": 40,
         "cacheTags": ["site-discovery"],
         "cacheSafety": {
-            "cacheable": false,
-            "variesBy": ["site", "locale"],
+            "cacheable": true,
+            "variesBy": [],
             "sensitiveOutput": false,
             "invalidationSources": [
                 {

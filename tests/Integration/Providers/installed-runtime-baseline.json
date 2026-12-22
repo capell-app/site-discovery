@@ -5,9 +5,9 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "fc4ac63fb1e9f7ea1029e66ed8a685ff3a7ed2c7",
+                "commit": "0dc4701cb4fe50e7057233b2f792b6864ebc3ed5",
                 "providers": {
-                    "Providers/SiteDiscoveryServiceProvider.php": "951d4ff5eb6d602a0d8afabc1348e0b4f4ac56f9b8c64fded2a20c482c2fa703"
+                    "Providers/SiteDiscoveryServiceProvider.php": "96c669f4d7441472052d55af365790a03eb792bfe872a55594b0696afefaecd6"
                 },
                 "configure": null
             },
@@ -109,16 +109,48 @@
                         "Capell\\SiteDiscovery\\Listeners\\Sitemap\\EnsureSitemapPagesAfterCapellInstalled"
                     ],
                     "Capell\\Core\\Events\\PageDeleted": [
-                        "Capell\\SiteDiscovery\\Listeners\\Sitemap\\RegenerateSitemapsOnPageDeleted"
+                        "Capell\\SiteDiscovery\\Listeners\\Sitemap\\RegenerateSitemapsOnPageDeleted",
+                        [
+                            "Capell\\SiteDiscovery\\Listeners\\Sitemap\\ForgetSitemapPageListOnPageChange",
+                            "onPageSaved"
+                        ]
                     ],
                     "Capell\\Core\\Events\\PageSaved": [
-                        "Capell\\SiteDiscovery\\Listeners\\Sitemap\\RegenerateSitemapsOnPageSaved"
+                        "Capell\\SiteDiscovery\\Listeners\\Sitemap\\RegenerateSitemapsOnPageSaved",
+                        [
+                            "Capell\\SiteDiscovery\\Listeners\\Sitemap\\ForgetSitemapPageListOnPageChange",
+                            "onPageSaved"
+                        ]
                     ],
                     "Capell\\Core\\Events\\SiteCreated": [
                         "Capell\\SiteDiscovery\\Listeners\\Sitemap\\RegenerateSitemapsOnSiteCreated"
                     ],
                     "eloquent.created: Capell\\Core\\Models\\SiteDomain": [
                         "Capell\\SiteDiscovery\\Listeners\\Sitemap\\RegenerateSitemapsOnSiteDomainCreated"
+                    ],
+                    "eloquent.deleted: Capell\\Core\\Models\\PageUrl": [
+                        [
+                            "Capell\\SiteDiscovery\\Listeners\\Sitemap\\ForgetSitemapPageListOnPageChange",
+                            "onPageUrlChanged"
+                        ]
+                    ],
+                    "eloquent.deleted: Capell\\Core\\Models\\Translation": [
+                        [
+                            "Capell\\SiteDiscovery\\Listeners\\Sitemap\\ForgetSitemapPageListOnPageChange",
+                            "onTranslationChanged"
+                        ]
+                    ],
+                    "eloquent.saved: Capell\\Core\\Models\\PageUrl": [
+                        [
+                            "Capell\\SiteDiscovery\\Listeners\\Sitemap\\ForgetSitemapPageListOnPageChange",
+                            "onPageUrlChanged"
+                        ]
+                    ],
+                    "eloquent.saved: Capell\\Core\\Models\\Translation": [
+                        [
+                            "Capell\\SiteDiscovery\\Listeners\\Sitemap\\ForgetSitemapPageListOnPageChange",
+                            "onTranslationChanged"
+                        ]
                     ]
                 },
                 "listeners-positions": {
@@ -133,6 +165,20 @@
                                 "handleDeleted"
                             ],
                             "entry": "Capell\\SiteDiscovery\\Listeners\\Sitemap\\RegenerateSitemapsOnPageDeleted"
+                        },
+                        {
+                            "after": [
+                                "Capell\\LayoutBuilder\\Listeners\\MaintainPublicWidgetSnapshotsListener",
+                                "handleDeleted"
+                            ],
+                            "before": [
+                                "Capell\\Frontend\\Listeners\\PurgeCdnCacheOnPageChangeListener",
+                                "handleDeleted"
+                            ],
+                            "entry": [
+                                "Capell\\SiteDiscovery\\Listeners\\Sitemap\\ForgetSitemapPageListOnPageChange",
+                                "onPageSaved"
+                            ]
                         }
                     ],
                     "Capell\\Core\\Events\\PageSaved": [
@@ -146,6 +192,68 @@
                                 "handle"
                             ],
                             "entry": "Capell\\SiteDiscovery\\Listeners\\Sitemap\\RegenerateSitemapsOnPageSaved"
+                        },
+                        {
+                            "after": [
+                                "Capell\\LayoutBuilder\\Listeners\\MaintainPublicWidgetSnapshotsListener",
+                                "handleSaved"
+                            ],
+                            "before": [
+                                "Capell\\Core\\EventSourcing\\Listeners\\RecordPageRevision",
+                                "handle"
+                            ],
+                            "entry": [
+                                "Capell\\SiteDiscovery\\Listeners\\Sitemap\\ForgetSitemapPageListOnPageChange",
+                                "onPageSaved"
+                            ]
+                        }
+                    ],
+                    "eloquent.deleted: Capell\\Core\\Models\\PageUrl": [
+                        {
+                            "after": null,
+                            "before": "Capell\\Core\\Observers\\PageUrlObserver@deleted",
+                            "entry": [
+                                "Capell\\SiteDiscovery\\Listeners\\Sitemap\\ForgetSitemapPageListOnPageChange",
+                                "onPageUrlChanged"
+                            ]
+                        }
+                    ],
+                    "eloquent.deleted: Capell\\Core\\Models\\Translation": [
+                        {
+                            "after": [
+                                "<package:layout-builder>/src/ContentSections/Providers/ContentSectionsServiceProvider.php",
+                                "static Capell\\ContentSections\\Providers\\ContentSectionsServiceProvider(Capell\\Core\\Models\\Translation $translation):void",
+                                []
+                            ],
+                            "before": "Capell\\Core\\Listeners\\PageTranslationDeletedListener",
+                            "entry": [
+                                "Capell\\SiteDiscovery\\Listeners\\Sitemap\\ForgetSitemapPageListOnPageChange",
+                                "onTranslationChanged"
+                            ]
+                        }
+                    ],
+                    "eloquent.saved: Capell\\Core\\Models\\PageUrl": [
+                        {
+                            "after": null,
+                            "before": "Capell\\Core\\Observers\\PageUrlObserver@saved",
+                            "entry": [
+                                "Capell\\SiteDiscovery\\Listeners\\Sitemap\\ForgetSitemapPageListOnPageChange",
+                                "onPageUrlChanged"
+                            ]
+                        }
+                    ],
+                    "eloquent.saved: Capell\\Core\\Models\\Translation": [
+                        {
+                            "after": [
+                                "<package:layout-builder>/src/ContentSections/Providers/ContentSectionsServiceProvider.php",
+                                "static Capell\\ContentSections\\Providers\\ContentSectionsServiceProvider(Capell\\Core\\Models\\Translation $translation):void",
+                                []
+                            ],
+                            "before": "Capell\\Core\\Listeners\\PageTranslationSavedListener",
+                            "entry": [
+                                "Capell\\SiteDiscovery\\Listeners\\Sitemap\\ForgetSitemapPageListOnPageChange",
+                                "onTranslationChanged"
+                            ]
                         }
                     ]
                 },

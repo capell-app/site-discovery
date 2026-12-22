@@ -113,6 +113,21 @@ test('sitemap html page', function (): void {
         ->not->toContain('capell-sitemap');
 });
 
+test('sitemap page is created with a meta description in every language', function (): void {
+    $languages = Language::factory()->count(2)->create();
+    $site = Site::factory()->withTranslations($languages)->create();
+
+    $sitemapPage = resolve(SitemapPageCreator::class)->createSitemapPage($site, $languages);
+
+    $translations = $sitemapPage->translations()->get();
+
+    expect($translations)->not->toBeEmpty();
+
+    foreach ($translations as $translation) {
+        expect(data_get($translation->meta, 'description'))->toBeString()->not->toBeEmpty();
+    }
+});
+
 test('sitemap default page label is translated after providers boot', function (): void {
     expect(CapellCore::getDefaultPage('sitemap')->label)->toBe('Sitemap');
 });

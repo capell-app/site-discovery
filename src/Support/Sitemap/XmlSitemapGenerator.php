@@ -6,7 +6,6 @@ namespace Capell\SiteDiscovery\Support\Sitemap;
 
 use Capell\Core\Data\PublicRead\PublicPageReadCandidateData;
 use Capell\Core\Data\PublicRead\PublicReadStampData;
-use Capell\Core\Enums\CacheEnum;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\Site;
 use Capell\Core\Models\SiteDomain;
@@ -15,6 +14,7 @@ use Capell\Core\Support\PublicRead\PublicReadEligibilityState;
 use Capell\DiscoveryFoundation\Actions\BuildPublicUrlRegistryAction;
 use Capell\DiscoveryFoundation\Data\PublicUrlRegistryEntryData;
 use Capell\SiteDiscovery\Actions\DiscoverPublicUrlsAction;
+use Capell\SiteDiscovery\Actions\ForgetSitemapPageListAction;
 use Capell\SiteDiscovery\Actions\PromoteStagedSitemapSetAction;
 use Capell\SiteDiscovery\Actions\ValidateSitemapQualityAction;
 use Capell\SiteDiscovery\Data\DiscoverableUrlData;
@@ -28,14 +28,12 @@ use Capell\SiteDiscovery\Data\StagedSitemapDomainData;
 use Capell\SiteDiscovery\Data\StagedSitemapSetData;
 use Capell\SiteDiscovery\Exceptions\SitemapGeneratorException;
 use Capell\SiteDiscovery\Exceptions\SitemapPublicReadRevisionChangedException;
-use Capell\SiteDiscovery\Support\Sitemap\Pages\PagesSitemap;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Closure;
 use DateTimeInterface;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -762,11 +760,7 @@ class XmlSitemapGenerator
 
     private function forgetSitemapPageCaches(int $siteId, int $languageId): void
     {
-        Cache::forget(CacheEnum::sitemapPages($siteId, $languageId));
-
-        foreach (PagesSitemap::payloadCacheKeys($siteId, $languageId) as $key) {
-            Cache::forget($key);
-        }
+        ForgetSitemapPageListAction::run($siteId, $languageId);
     }
 
     private function deleteDomainFiles(Filesystem $storage, string $directory, string $domainKey): void

@@ -107,6 +107,7 @@ return [
     'registry_urls' => 'Registry URLs',
     'site' => 'Site',
     'sitemap' => 'Sitemap',
+    'sitemap_meta_description' => 'A list of the pages on this site, for visitors and search engines.',
     'sitemap_eligible' => 'Sitemap eligible',
     'source_package' => 'Source package',
     'urls_needing_attention' => 'Needs attention',
