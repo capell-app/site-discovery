@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Capell\SiteDiscovery\Listeners\Sitemap;
 
 use Capell\Core\Actions\Extensions\RunUnderPackageAdmissionAction;
+use Capell\Core\Data\PublicModelWithdrawalData;
+use Capell\Core\Events\FrontendSurrogateKeysInvalidated;
 use Capell\Core\Events\PageDeleted;
 use Capell\Core\Events\PageSaved;
 use Capell\Core\Models\Page;
@@ -13,6 +15,7 @@ use Capell\Core\Models\Translation;
 use Capell\SiteDiscovery\Actions\ForgetSitemapPageListAction;
 use Capell\SiteDiscovery\Providers\SiteDiscoveryServiceProvider;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
@@ -41,6 +44,31 @@ final class ForgetSitemapPageListOnPageChange implements ShouldHandleEventsAfter
         }
 
         $this->forget(Page::query()->withTrashed()->whereKey($translation->translatable_id)->value('site_id'));
+    }
+
+    /**
+     * A page that opens or closes at a planned time is not saved then. Core says so with the key of the site, or names
+     * the record that left.
+     */
+    public function onPlannedTime(FrontendSurrogateKeysInvalidated $event): void
+    {
+        if ($event->withdrawal instanceof PublicModelWithdrawalData) {
+            $model = Relation::getMorphedModel($event->withdrawal->morphClass) ?? $event->withdrawal->morphClass;
+
+            if (is_a($model, Model::class, true)) {
+                $record = $model::query()->withoutGlobalScopes()->whereKey($event->withdrawal->modelKey)->first();
+                // Not every record with planned times belongs to a site, such as a widget.
+                $this->forget($record?->getAttributes()['site_id'] ?? null);
+            }
+
+            return;
+        }
+
+        foreach ($event->surrogateKeys as $key) {
+            if (preg_match('/^site-(\d+)$/', $key, $matches) === 1) {
+                $this->forget($matches[1]);
+            }
+        }
     }
 
     private function forget(mixed $siteId): void

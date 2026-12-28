@@ -13,13 +13,16 @@
     "license": "MIT",
     "require": {
         "php": "^8.4",
-        "capell-app/admin": "^1.0.78",
-        "capell-app/core": "^1.0.87",
-        "capell-app/discovery-foundation": "^1.0",
+        "capell-app/admin": "^1.0.100",
+        "capell-app/core": "^1.0.100",
+        "capell-app/discovery-foundation": "^1.0.45",
         "capell-app/frontend": "^1.0.79"
     },
     "require-dev": {
         "orchestra/testbench": "^9.0 || ^10.0 || ^11.0"
+    },
+    "suggest": {
+        "capell-app/html-cache": "Serves the visitor Sitemap page from a stored copy, including to visitors who already have a session."
     },
     "autoload": {
         "psr-4": {

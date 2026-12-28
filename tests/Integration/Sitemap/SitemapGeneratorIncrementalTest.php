@@ -13,6 +13,7 @@ use Capell\SiteDiscovery\Contracts\DiscoverableUrlSource;
 use Capell\SiteDiscovery\Data\DiscoverableUrlData;
 use Capell\SiteDiscovery\Support\Sitemap\XmlSitemapGenerator;
 use Capell\SiteDiscovery\Tests\SiteDiscoveryTestCase;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -113,7 +114,7 @@ it('incremental run regenerates when a new page is added', function (): void {
 // Incremental: regenerates when a page's lastmod changes
 // ---------------------------------------------------------------------------
 
-it('incremental run regenerates when a page lastmod changes', function (): void {
+it('incremental run regenerates when a page lastmod changes', function (Closure $edited): void {
     $language = Language::factory()->create();
     $site = Site::factory()->recycle($language)->withTranslations()->create();
     $page = Page::factory()->site($site)->withTranslations()->create();
@@ -122,9 +123,7 @@ it('incremental run regenerates when a page lastmod changes', function (): void 
     $generator->processIncremental(site: $site);
 
     // Bump a timestamp that contributes to sitemap lastmod while keeping the page published.
-    DB::table('pages')
-        ->where('id', $page->getKey())
-        ->update(['updated_at' => now()->addDay()]);
+    expect($edited($page)->update(['updated_at' => now()->addDay()]))->toBe(1);
     Cache::flush();
 
     $regenerated = null;
@@ -136,7 +135,12 @@ it('incremental run regenerates when a page lastmod changes', function (): void 
     );
 
     expect($regenerated)->toBeTrue();
-});
+})->with([
+    'the page' => static fn (Page $page): Builder => DB::table('pages')->where('id', $page->getKey()),
+    'its words' => static fn (Page $page): Builder => DB::table('translations')
+        ->where('translatable_type', $page->getMorphClass())
+        ->where('translatable_id', $page->getKey()),
+]);
 
 // ---------------------------------------------------------------------------
 // Incremental: end callback receives correct total and file path

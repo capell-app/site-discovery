@@ -10,7 +10,7 @@ This builds on Discovery Foundation, which comes with it. Under the Insights & h
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/site-discovery).
 - **Licence:** Published under MIT in `composer.json`.
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.78`, `capell-app/core ^1.0.87`, `capell-app/discovery-foundation ^1.0`, `capell-app/frontend ^1.0.79`.
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.100`, `capell-app/discovery-foundation ^1.0.45`, `capell-app/frontend ^1.0.79`.
 - **Install:** `composer require capell-app/site-discovery`.
 
 ## Quick Start
@@ -29,7 +29,7 @@ URL and discovery-output contracts let packages contribute public records while 
 
 ## Limits And Pitfalls
 
-- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.78`, `capell-app/core ^1.0.87`, `capell-app/discovery-foundation ^1.0`, `capell-app/frontend ^1.0.79`.
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.100`, `capell-app/discovery-foundation ^1.0.45`, `capell-app/frontend ^1.0.79`.
 - Review middleware, throttling, signatures, and public-output safety in `routes/web.php` before exposing routes.
 - Keep the host Laravel scheduler running so package-registered schedules can execute: `capell:xml-sitemap --incremental (manifest declared)`.
 - Keep public Blade and cached HTML free of authoring markers, model IDs, permissions, signed editor URLs, and lazy database queries.
@@ -55,7 +55,7 @@ URL and discovery-output contracts let packages contribute public records while 
 - Required packages: `capell-app/admin`, `capell-app/core`, `capell-app/discovery-foundation`, `capell-app/frontend`.
 - Admin navigation: declares `admin-page: PublicUrlRegistryPageContribution`; each Filament page or resource controls its own navigation visibility.
 - Admin/editor extensions: none declared.
-- Permissions: `View:PublicUrlRegistryPage`; Shield-generated page permissions for `Capell\SiteDiscovery\Filament\Pages\PublicUrlRegistryPage` (names and grants depend on host Shield configuration).
+- Permissions: `View:PublicUrlRegistryPage`.
 - Public routes: loads `routes/web.php`; registers `SiteDiscoveryFrontendRoutesContribution`.
 - Database changes: no package migrations declared.
 - Config: `config/capell-site-discovery.php`.
@@ -92,6 +92,6 @@ Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 - [Capell content language plan](../../docs/CONTENT_LANGUAGE_PLAN.md)
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)
 - [Capell and package ERD notes](../../docs/erd/capell-and-package-erds.md)
-- Related packages: [Discovery Foundation](../discovery-foundation/README.md), [API](../api/README.md), [Search](../search/README.md), [SEO Checks](../seo-suite/README.md), [Redirects](../url-manager/README.md).
+- Related packages: [Discovery Foundation](../discovery-foundation/README.md), [API](../api/README.md), [HTML Cache](../html-cache/README.md), [Search](../search/README.md), [SEO Checks](../seo-suite/README.md), [Redirects](../url-manager/README.md).
 
 <!-- prettier-ignore-end -->

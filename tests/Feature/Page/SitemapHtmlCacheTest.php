@@ -12,6 +12,7 @@ use Capell\SiteDiscovery\Support\Creator\SitemapPageCreator;
 use Capell\SiteDiscovery\Tests\SiteDiscoveryHtmlCacheTestCase;
 use Capell\Tests\Fixtures\Models\User;
 use Capell\Tests\Support\Concerns\TestingFrontend;
+use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
@@ -40,6 +41,9 @@ function cacheableSitemapSurface(): array
     $pageUrl = $sitemapPage->pageUrl;
 
     throw_unless($pageUrl instanceof PageUrl, RuntimeException::class, 'Expected the sitemap page to have a page URL.');
+
+    // Making the pages is an earlier request, whose waiting work ends before a visitor comes.
+    resolve(DeferredCallbackCollection::class)->invoke();
 
     $path = (string) parse_url($pageUrl->full_url, PHP_URL_PATH);
 

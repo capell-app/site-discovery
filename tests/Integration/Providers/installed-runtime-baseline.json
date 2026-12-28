@@ -5,9 +5,9 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "0dc4701cb4fe50e7057233b2f792b6864ebc3ed5",
+                "commit": "77d75a8f44bebea2bbd3ab034e415e841799d6d4",
                 "providers": {
-                    "Providers/SiteDiscoveryServiceProvider.php": "96c669f4d7441472052d55af365790a03eb792bfe872a55594b0696afefaecd6"
+                    "Providers/SiteDiscoveryServiceProvider.php": "28306ee93e6e4aca257c757b54ac58b3ae85d627af2b49a152f1c08e8c848d75"
                 },
                 "configure": null
             },
@@ -108,6 +108,12 @@
                     "Capell\\Core\\Events\\CapellInstalled": [
                         "Capell\\SiteDiscovery\\Listeners\\Sitemap\\EnsureSitemapPagesAfterCapellInstalled"
                     ],
+                    "Capell\\Core\\Events\\FrontendSurrogateKeysInvalidated": [
+                        [
+                            "Capell\\SiteDiscovery\\Listeners\\Sitemap\\ForgetSitemapPageListOnPageChange",
+                            "onPlannedTime"
+                        ]
+                    ],
                     "Capell\\Core\\Events\\PageDeleted": [
                         "Capell\\SiteDiscovery\\Listeners\\Sitemap\\RegenerateSitemapsOnPageDeleted",
                         [
@@ -154,6 +160,19 @@
                     ]
                 },
                 "listeners-positions": {
+                    "Capell\\Core\\Events\\FrontendSurrogateKeysInvalidated": [
+                        {
+                            "after": null,
+                            "before": [
+                                "Capell\\Frontend\\Listeners\\PurgeCdnCacheOnPageChangeListener",
+                                "handleSurrogateKeys"
+                            ],
+                            "entry": [
+                                "Capell\\SiteDiscovery\\Listeners\\Sitemap\\ForgetSitemapPageListOnPageChange",
+                                "onPlannedTime"
+                            ]
+                        }
+                    ],
                     "Capell\\Core\\Events\\PageDeleted": [
                         {
                             "after": [
@@ -349,11 +368,6 @@
                             }
                         }
                     },
-                    "Capell\\Admin\\Support\\CapellAdminManager": {
-                        "suppressedExtensionPageNavigation": {
-                            "Capell\\SiteDiscovery\\Filament\\Pages\\PublicUrlRegistryPage": true
-                        }
-                    },
                     "Capell\\Admin\\Support\\Extensions\\ExtensionPageRegistry": {
                         "pages": {
                             "capell-app/site-discovery": [
@@ -420,7 +434,12 @@
                         "capell-frontend.sitemap-xml",
                         "sitemap.xml",
                         ["GET", "HEAD"],
-                        ["web", "throttle:capell-site-discovery-sitemap"],
+                        [
+                            "Capell\\DiscoveryFoundation\\Http\\Middleware\\WithoutVisitorSession:outside",
+                            "web",
+                            "Capell\\DiscoveryFoundation\\Http\\Middleware\\WithoutVisitorSession:inside",
+                            "throttle:capell-site-discovery-sitemap"
+                        ],
                         "Capell\\SiteDiscovery\\Http\\Controllers\\SitemapXmlController",
                         {
                             "as": "capell-frontend.sitemap-xml",
@@ -433,7 +452,12 @@
                         "capell-frontend.sitemap-xml.prefixed",
                         "{sitemapPrefix}/sitemap.xml",
                         ["GET", "HEAD"],
-                        ["web", "throttle:capell-site-discovery-sitemap"],
+                        [
+                            "Capell\\DiscoveryFoundation\\Http\\Middleware\\WithoutVisitorSession:outside",
+                            "web",
+                            "Capell\\DiscoveryFoundation\\Http\\Middleware\\WithoutVisitorSession:inside",
+                            "throttle:capell-site-discovery-sitemap"
+                        ],
                         "Capell\\SiteDiscovery\\Http\\Controllers\\SitemapXmlController",
                         {
                             "as": "capell-frontend.sitemap-xml.prefixed",
@@ -448,7 +472,12 @@
                         "capell-frontend.sitemap-xml.legacy",
                         "sitemap-xml",
                         ["GET", "HEAD"],
-                        ["web", "throttle:capell-site-discovery-sitemap"],
+                        [
+                            "Capell\\DiscoveryFoundation\\Http\\Middleware\\WithoutVisitorSession:outside",
+                            "web",
+                            "Capell\\DiscoveryFoundation\\Http\\Middleware\\WithoutVisitorSession:inside",
+                            "throttle:capell-site-discovery-sitemap"
+                        ],
                         "Capell\\SiteDiscovery\\Http\\Controllers\\LegacySitemapXmlRedirectController",
                         {
                             "as": "capell-frontend.sitemap-xml.legacy",
@@ -461,7 +490,12 @@
                         "capell-frontend.sitemap-xml.legacy.prefixed",
                         "{sitemapPrefix}/sitemap-xml",
                         ["GET", "HEAD"],
-                        ["web", "throttle:capell-site-discovery-sitemap"],
+                        [
+                            "Capell\\DiscoveryFoundation\\Http\\Middleware\\WithoutVisitorSession:outside",
+                            "web",
+                            "Capell\\DiscoveryFoundation\\Http\\Middleware\\WithoutVisitorSession:inside",
+                            "throttle:capell-site-discovery-sitemap"
+                        ],
                         "Capell\\SiteDiscovery\\Http\\Controllers\\LegacySitemapXmlRedirectController",
                         {
                             "as": "capell-frontend.sitemap-xml.legacy.prefixed",

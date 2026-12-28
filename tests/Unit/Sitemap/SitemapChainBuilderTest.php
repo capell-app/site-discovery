@@ -37,6 +37,16 @@ function sitemapChainFirstChild(SitemapPageData $page): SitemapPageData
     return $child;
 }
 
+/** The factories give a page and its words dates of their own; put both on one known day. */
+function sitemapChainEditedOn(Page $page, string $date): Page
+{
+    $dates = ['created_at' => $date, 'updated_at' => $date];
+    $page->newQuery()->whereKey($page->getKey())->toBase()->update([...$dates, 'visible_from' => $date]);
+    $page->translations()->toBase()->update($dates);
+
+    return $page->refresh()->load(['translation', 'pageUrl', 'parent.translation', 'parent.pageUrl']);
+}
+
 it('builds a single node without ancestors', function (): void {
     $page = Page::factory()
         ->published()
@@ -201,45 +211,32 @@ it('uses default values when meta is not set', function (): void {
         ->priority->toBe(0.5);
 });
 
-it('uses updated_at for lastModified when available', function (): void {
-    $publishDate = now()->subDays(5);
-    $updatedAt = now()->subDay();
+it('dates a page by the last edit of the page or its words, not by when the sitemap is built', function (string $edited): void {
+    $page = sitemapChainEditedOn(Page::factory()->published()->withTranslations()->create(['parent_id' => null]), '2026-03-01 09:00:00');
 
-    $page = Page::factory()
-        ->published()
-        ->withTranslations()
-        ->create([
-            'parent_id' => null,
-            'visible_from' => $publishDate,
-            'updated_at' => $updatedAt,
-        ]);
+    $this->travelTo('2027-03-05 09:00:00');
+    $edited === 'page' ? $page->update(['name' => 'Renamed page']) : $page->translations()->sole()->update(['title' => 'Reworded page']);
 
-    $page->refresh();
-    $page->load(['translation', 'pageUrl']);
+    $this->travelTo('2027-04-01 09:00:00');
+    $page->refresh()->load(['translation', 'pageUrl']);
 
-    $result = SitemapChainBuilder::build($page);
+    expect(sitemapChainLastModified(SitemapChainBuilder::build($page))->toDateString())->toBe('2027-03-05');
+})->with(['page', 'words']);
 
-    expect(sitemapChainLastModified($result)->toAtomString())->toBe($updatedAt->toAtomString());
-});
+it('keeps the date of a page and its parent when they are saved without a change', function (): void {
+    $parent = sitemapChainEditedOn(Page::factory()->published()->withTranslations()->create(['parent_id' => null]), '2026-03-01 09:00:00');
+    $page = sitemapChainEditedOn(Page::factory()->published()->withTranslations()->create(['parent_id' => $parent->id]), '2026-03-02 09:00:00');
 
-it('falls back to timestamps for lastModified when publish dates are null', function (): void {
-    $createdAt = now()->subDays(10);
+    $this->travelTo('2027-04-01 09:00:00');
+    foreach ([$parent, $page] as $saved) {
+        $saved->save();
+        $saved->translations()->sole()->save();
+    }
 
-    $page = Page::factory()
-        ->published()
-        ->withTranslations()
-        ->create([
-            'parent_id' => null,
-            'created_at' => $createdAt,
-            'visible_from' => null,
-        ]);
+    $result = SitemapChainBuilder::build($page->refresh()->load(['translation', 'pageUrl', 'parent.translation', 'parent.pageUrl']));
 
-    $page->refresh();
-    $page->load(['translation', 'pageUrl']);
-
-    $result = SitemapChainBuilder::build($page);
-
-    expect(sitemapChainLastModified($result)->toAtomString())->toBe($page->updated_at->toAtomString());
+    expect(sitemapChainLastModified($result)->toDateString())->toBe('2026-03-01')
+        ->and(sitemapChainLastModified(sitemapChainFirstChild($result))->toDateString())->toBe('2026-03-02');
 });
 
 it('preserves meta values through ancestor chain', function (): void {

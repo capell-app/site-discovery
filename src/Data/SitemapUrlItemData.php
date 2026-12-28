@@ -23,7 +23,6 @@ class SitemapUrlItemData extends Data
         #[WithCast(DateTimeInterfaceCast::class, DATE_ATOM)]
         #[WithTransformer(DateTimeInterfaceTransformer::class, DATE_ATOM)]
         public ?CarbonImmutable $lastmod = null,
-        public ?string $changefreq = null,
         public ?string $priority = null,
         public array $alternates = [],
         public array $images = [],

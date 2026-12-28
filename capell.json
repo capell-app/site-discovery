@@ -24,6 +24,7 @@
         ],
         "supports": [
             "capell-app/api",
+            "capell-app/html-cache",
             "capell-app/search",
             "capell-app/seo-suite",
             "capell-app/url-manager"

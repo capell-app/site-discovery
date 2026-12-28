@@ -12,6 +12,7 @@ use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Site;
 use Capell\Core\Models\SiteDomain;
 use Capell\Core\Models\Translation;
+use Capell\SiteDiscovery\Support\Sitemap\SitemapPageSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -62,15 +63,15 @@ class SitemapPageData extends Data
         return new self(
             label: $translation instanceof Translation ? ($translation->label ?? $page->name) : $page->name,
             url: self::pageUrl($page),
-            children: $page->hasPageHierarchy() && $children !== null
+            children: $page->hasPageHierarchy() && $children instanceof Collection
                 ? $children
                     ->filter(fn (Page $child): bool => self::hasPersistedPageUrl($child))
                     ->map(fn (Page $child): SitemapPageData => self::fromPage($child, withEditUrl: $withEditUrl, withAlternates: $withAlternates))
                     ->values()
                 : null,
             lastModified: self::resolveLastModified($page),
-            changeFrequency: $page->meta['cache_time'] ?? 'always',
-            priority: $page->meta['priority'] ?? 0.5,
+            changeFrequency: SitemapPageSettings::changeFrequency($page),
+            priority: SitemapPageSettings::priority($page),
             editUrl: $withEditUrl ? GetEditPageResourceUrlAction::run($page) : null,
             pageableType: $page->getMorphClass(),
             pageId: $page->id,
@@ -80,10 +81,14 @@ class SitemapPageData extends Data
 
     public static function resolveLastModified(Pageable $page): CarbonImmutable
     {
+        // The words live in the translation: an edit that only changes them leaves the page's own row alone.
+        $translation = self::loadedRelation($page, 'translation');
+
         $lastModified = collect([
             $page->published_at ?? null,
             $page->visible_from ?? null,
             $page->updated_at ?? null,
+            $translation instanceof Translation ? $translation->updated_at : null,
             $page->created_at ?? null,
         ])
             ->filter()

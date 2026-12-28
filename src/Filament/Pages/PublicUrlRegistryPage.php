@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Capell\SiteDiscovery\Filament\Pages;
 
 use BackedEnum;
-use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Capell\Admin\Enums\NavigationGroupEnum;
+use Capell\Admin\Filament\Concerns\HasCapellPageShield;
 use Capell\Core\Models\Site;
 use Capell\DiscoveryFoundation\Enums\PublicUrlIndexability;
 use Capell\SiteDiscovery\Actions\BuildAuthorisedPublicUrlRepairQueueAction;
@@ -23,7 +23,7 @@ use Override;
 
 class PublicUrlRegistryPage extends Page
 {
-    use HasPageShield;
+    use HasCapellPageShield;
 
     public const string VIEW_NEEDS_ATTENTION = 'needs_attention';
 

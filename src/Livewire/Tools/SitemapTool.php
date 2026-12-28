@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\SiteDiscovery\Livewire\Tools;
 
 use Capell\Admin\Support\SiteScope;
+use Capell\Core\Contracts\Permissions\UserAccess;
 use Capell\SiteDiscovery\Enums\SitemapCacheKey;
 use Capell\SiteDiscovery\Jobs\RebuildAllSitemapsJob;
 use Filament\Facades\Filament;
@@ -44,11 +45,11 @@ class SitemapTool extends Component
 
         throw_if($user === null, AuthenticationException::class);
 
-        if (method_exists($user, 'isGlobalAdmin') && $user->isGlobalAdmin()) {
+        if (resolve(UserAccess::class)->isGlobalAdministrator($user)) {
             return;
         }
 
-        if (method_exists($user, 'hasRole') && SiteScope::isGlobalActor($user)) {
+        if (SiteScope::isGlobalActor($user)) {
             return;
         }
 

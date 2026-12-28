@@ -15,6 +15,7 @@ use Capell\Core\Enums\BlueprintSubjectEnum;
 use Capell\Core\Enums\PackageTypeEnum;
 use Capell\Core\Enums\RenderableTypeEnum;
 use Capell\Core\Events\CapellInstalled;
+use Capell\Core\Events\FrontendSurrogateKeysInvalidated;
 use Capell\Core\Events\PageDeleted;
 use Capell\Core\Events\PageSaved;
 use Capell\Core\Events\SiteCreated;
@@ -28,6 +29,7 @@ use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\Packages\RouteGroupIsolation;
 use Capell\Core\Support\PublicRead\PublicReadWithdrawalSteps;
 use Capell\Core\Support\Renderables\RenderableRegistry;
+use Capell\SiteDiscovery\Bridges\HtmlCache\ShareSitemapWithAnonymousSessions;
 use Capell\SiteDiscovery\Console\Commands\XmlSitemapCommand;
 use Capell\SiteDiscovery\Contracts\DiscoveryOutputSource;
 use Capell\SiteDiscovery\Contracts\UrlChangeNotifier;
@@ -101,6 +103,7 @@ final class SiteDiscoveryServiceProvider extends AbstractPackageServiceProvider
     protected function bootInstalledRuntime(): void
     {
         $this->loadTranslationsFrom(__DIR__ . '/../../resources/lang', self::$name);
+        ShareSitemapWithAnonymousSessions::register($this->app);
 
         $this
             ->registerRoutes()
@@ -277,6 +280,7 @@ final class SiteDiscoveryServiceProvider extends AbstractPackageServiceProvider
         $events->listen('eloquent.deleted: ' . PageUrl::class, [ForgetSitemapPageListOnPageChange::class, 'onPageUrlChanged']);
         $events->listen('eloquent.saved: ' . Translation::class, [ForgetSitemapPageListOnPageChange::class, 'onTranslationChanged']);
         $events->listen('eloquent.deleted: ' . Translation::class, [ForgetSitemapPageListOnPageChange::class, 'onTranslationChanged']);
+        $events->listen(FrontendSurrogateKeysInvalidated::class, [ForgetSitemapPageListOnPageChange::class, 'onPlannedTime']);
         $this->callAfterResolving(PublicReadWithdrawalSteps::class, static function (PublicReadWithdrawalSteps $steps): void {
             $steps->register(SitemapPublicReadWithdrawalStep::KEY, static fn (?int $siteId) => resolve(SitemapPublicReadWithdrawalStep::class)($siteId));
         });

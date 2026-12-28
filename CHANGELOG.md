@@ -4,6 +4,13 @@ All notable changes to `capell-app/site-discovery` will be documented in this fi
 
 ## Unreleased
 
+- The change at the planned time of a widget is finished on a site that treats a missing value as an error. It stopped at the list of pages for the sitemap.
+- The XML sitemap no longer starts a session or sets cookies. Each request of a crawler left a stored session behind. A closed site stays closed.
+- The XML sitemap no longer says how often a page changes. It said `always` for nearly every page, or repeated the page's cache time, so `never` could tell a crawler not to come back. An entry's date now moves when only the page's words were edited.
+- The Sitemap page leaves out a page as soon as it is unpublished, deleted, closed or reaches its planned end. Its stored copy kept naming the page until it was next cleared.
+- A page with a **Priority** no longer stops the sitemap being generated or makes the visitor Sitemap page answer 500. An odd or blank priority or cache time counts as not set.
+- On PostgreSQL and MySQL the sitemap lists every public page again. A page was left out when neither it nor its page type had ever had a **hidden** setting, which on a new site was every page, the home page included. Discovery Foundation makes the list, so everything else that reads it is put right too.
+- With HTML Cache installed, the visitor Sitemap page is now served from its stored copy to signed-out visitors who already have a session, at whatever address the site gives it. Nothing needs configuring.
 - Declared Site Discovery cacheable. The visitor Sitemap page lists the same public pages for everyone and is already stored by the shared HTML cache; the manifest now says so.
 - On an inline queue the debounced sitemap regeneration now runs once as the request, command or job ends. It used an after-response dispatch, which stayed registered on the application and ran again whenever the application terminated.
 - Serve the XML sitemap at the standard `/sitemap.xml` by default, read every sitemap path from `capell.sitemap.xml_path` (page alias, sitemap index chunks, loader, health check), and permanently redirect the previous `/sitemap-xml` path, including path-prefixed and `?p=N` chunk requests, so existing installs keep working. Re-running sitemap page setup moves a stored `sitemap-xml` page alias to the configured path.

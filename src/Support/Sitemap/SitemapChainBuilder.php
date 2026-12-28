@@ -26,8 +26,8 @@ final class SitemapChainBuilder
             url: self::pageUrl($page),
             children: $children,
             lastModified: SitemapPageData::resolveLastModified($page),
-            changeFrequency: self::resolveChangeFrequency($page),
-            priority: self::resolvePriority($page),
+            changeFrequency: SitemapPageSettings::changeFrequency($page),
+            priority: SitemapPageSettings::priority($page),
             editUrl: $withEditUrl ? GetEditPageResourceUrlAction::run($page) : null,
             pageableType: $page->getMorphClass(),
             pageId: (int) $page->getKey(),
@@ -48,8 +48,8 @@ final class SitemapChainBuilder
                 url: self::pageUrl($ancestor),
                 children: collect([$node]),
                 lastModified: SitemapPageData::resolveLastModified($ancestor),
-                changeFrequency: self::resolveChangeFrequency($ancestor),
-                priority: self::resolvePriority($ancestor),
+                changeFrequency: SitemapPageSettings::changeFrequency($ancestor),
+                priority: SitemapPageSettings::priority($ancestor),
                 editUrl: $withEditUrl ? GetEditPageResourceUrlAction::run($ancestor) : null,
                 pageableType: $ancestor->getMorphClass(),
                 pageId: $ancestor->id,
@@ -79,16 +79,6 @@ final class SitemapChainBuilder
         }
 
         return collect([self::build($page, $children, $withEditUrl)]);
-    }
-
-    private static function resolveChangeFrequency(Page $page): string
-    {
-        return (string) ($page->meta['cache_time'] ?? 'always');
-    }
-
-    private static function resolvePriority(Page $page): float
-    {
-        return (float) ($page->meta['priority'] ?? 0.5);
     }
 
     private static function pageUrl(Page $page): string

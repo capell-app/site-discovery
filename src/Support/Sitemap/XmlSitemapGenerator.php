@@ -590,7 +590,6 @@ class XmlSitemapGenerator
         $flat[] = new SitemapUrlItemData(
             loc: $sitemapPage->url,
             lastmod: $sitemapPage->lastModified,
-            changefreq: $sitemapPage->changeFrequency,
             priority: $sitemapPage->priority !== null ? number_format($sitemapPage->priority, 1, '.', '') : null,
             alternates: $sitemapPage->alternates,
         );
@@ -633,7 +632,6 @@ class XmlSitemapGenerator
             ->map(fn (PublicUrlRegistryEntryData $entry): SitemapUrlItemData => new SitemapUrlItemData(
                 loc: $entry->canonicalUrl,
                 lastmod: $entry->lastModified instanceof CarbonImmutable ? $entry->lastModified : null,
-                changefreq: $entry->changeFrequency,
                 priority: $entry->priority,
             ));
 
@@ -643,7 +641,6 @@ class XmlSitemapGenerator
                 lastmod: $url->lastModified instanceof CarbonImmutable
                     ? $url->lastModified
                     : ($url->lastModified instanceof CarbonInterface ? CarbonImmutable::instance($url->lastModified) : null),
-                changefreq: $url->changeFrequency,
                 priority: $url->priority,
             ));
 
@@ -703,7 +700,6 @@ class XmlSitemapGenerator
             $readable[] = $alternates === $item->alternates ? $item : new SitemapUrlItemData(
                 loc: $item->loc,
                 lastmod: $item->lastmod,
-                changefreq: $item->changefreq,
                 priority: $item->priority,
                 alternates: $alternates,
                 images: $item->images,
@@ -802,10 +798,6 @@ class XmlSitemapGenerator
                 }
 
                 $xml .= '<lastmod>' . htmlspecialchars($lastModified, ENT_XML1 | ENT_COMPAT, 'UTF-8') . '</lastmod>';
-            }
-
-            if ($item->changefreq !== null && $item->changefreq !== '') {
-                $xml .= '<changefreq>' . htmlspecialchars((string) $item->changefreq, ENT_XML1 | ENT_COMPAT, 'UTF-8') . '</changefreq>';
             }
 
             if ($item->priority !== null && $item->priority !== '') {
