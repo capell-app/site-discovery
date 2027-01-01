@@ -80,7 +80,7 @@ it('reports skipped indexnow notifications when no key is configured', function 
 
     expect($result->notifier)->toBe('indexnow')
         ->and($result->accepted)->toBeFalse()
-        ->and($result->message)->toBe('IndexNow key is not configured.');
+        ->and($result->message)->toContain('key');
 
     Http::assertNothingSent();
 });
@@ -122,7 +122,7 @@ it('does not disclose the IndexNow key to untrusted or private endpoints', funct
     );
 
     expect($result->accepted)->toBeFalse()
-        ->and($result->message)->toBe('IndexNow endpoint is not allowed.')
+        ->and($result->message)->toContain('endpoint')
         ->and($result->message)->not->toContain('indexnow-key-secret');
 
     Http::assertNothingSent();

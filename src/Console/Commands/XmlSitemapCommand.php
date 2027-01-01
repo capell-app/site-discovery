@@ -11,6 +11,7 @@ use Capell\SiteDiscovery\Support\Sitemap\XmlSitemapGenerator;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
 use RuntimeException;
+use Throwable;
 
 class XmlSitemapCommand extends Command
 {
@@ -25,14 +26,22 @@ class XmlSitemapCommand extends Command
         $sites = $this->getSites();
         $incremental = $this->option('incremental') !== null && $this->option('incremental') !== false;
         $rows = [];
+        $failed = false;
 
-        $sites->each(function (Site $site) use ($incremental, &$rows): void {
+        $sites->each(function (Site $site) use ($incremental, &$rows, &$failed): void {
             $generator = resolve(XmlSitemapGenerator::class);
 
-            if ($incremental) {
-                $this->runIncremental($generator, $site, $rows);
-            } else {
-                $this->runFull($generator, $site, $rows);
+            try {
+                if ($incremental) {
+                    $this->runIncremental($generator, $site, $rows);
+                } else {
+                    $this->runFull($generator, $site, $rows);
+                }
+            } catch (Throwable $throwable) {
+                // One site that cannot be built must not leave the sites after it with an old sitemap.
+                report($throwable);
+                $this->error(sprintf('The sitemap of %s was not built: %s', $site->name, $throwable->getMessage()));
+                $failed = true;
             }
         });
 
@@ -45,7 +54,7 @@ class XmlSitemapCommand extends Command
         $count = count($rows);
         $this->info(sprintf('%d %s generated successfully', $count, str('sitemap')->plural($count)));
 
-        return Command::SUCCESS;
+        return $failed ? Command::FAILURE : Command::SUCCESS;
     }
 
     /**
@@ -121,7 +130,9 @@ class XmlSitemapCommand extends Command
 
         $query = $model::query()
             ->with('siteDomains.language')
-            ->enabled();
+            ->enabled()
+            // A site without a domain has no address to publish a sitemap at.
+            ->whereHas('siteDomains');
 
         if ($this->option('site') !== null) {
             $query->where('id', $this->option('site'));

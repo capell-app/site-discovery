@@ -31,6 +31,8 @@ class PublicUrlRegistryPage extends Page
 
     public const string VIEW_ALL = 'all';
 
+    private const int ROWS_AT_A_TIME = 50;
+
     /**
      * Default to the repair queue rather than the full parity matrix.
      */
@@ -51,6 +53,8 @@ class PublicUrlRegistryPage extends Page
     public string $sitemapEligibleFilter = '';
 
     public string $aiDiscoveryEligibleFilter = '';
+
+    public int $visibleRows = self::ROWS_AT_A_TIME;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedLink;
 
@@ -99,6 +103,11 @@ class PublicUrlRegistryPage extends Page
     public function items(): array
     {
         return array_values($this->filteredItems()->values()->all());
+    }
+
+    public function showMore(): void
+    {
+        $this->visibleRows += self::ROWS_AT_A_TIME;
     }
 
     public function toggleAdvancedFilters(): void

@@ -34,7 +34,7 @@ final class BuildPublicUrlRepairQueueAction
         $report ??= BuildGeneratedOutputParityReportAction::run();
 
         $items = array_map(
-            fn (GeneratedOutputParityRowData $row): PublicUrlRepairItemData => $this->item($row),
+            $this->item(...),
             array_values($report->rows),
         );
 
@@ -102,11 +102,14 @@ final class BuildPublicUrlRepairQueueAction
     private function status(array $issues): PublicUrlRepairStatus
     {
         foreach ($issues as $issue) {
-            if ($issue->isMissing()) {
+            // The first visitor stores the page, so a page nobody has opened yet is no work for the owner.
+            if ($issue->isMissing() && $issue->output !== PublicUrlOutput::HtmlCache) {
                 return PublicUrlRepairStatus::NeedsAttention;
             }
         }
 
-        return $issues === [] ? PublicUrlRepairStatus::Healthy : PublicUrlRepairStatus::Unavailable;
+        return array_any($issues, static fn (PublicUrlOutputIssueData $issue): bool => ! $issue->isMissing())
+            ? PublicUrlRepairStatus::Unavailable
+            : PublicUrlRepairStatus::Healthy;
     }
 }

@@ -56,27 +56,29 @@ it('calls progress callbacks with correct arguments and sequence', function (): 
     Page::factory()->site($site)->withTranslations()->create();
     $generator = new XmlSitemapGenerator;
     $calls = [];
+    $urls = [];
+    $announced = 0;
     $generator->process(
         $site,
         function (SiteDomain $domain) use (&$calls): void {
             $calls[] = 'start';
         },
-        function (int $total, string $domainKey) use (&$calls): void {
+        function (int $total, string $domainKey) use (&$calls, &$announced): void {
             $calls[] = 'prepare';
+            $announced += $total;
         },
-        function (string $url) use (&$calls): void {
+        function (string $url) use (&$calls, &$urls): void {
             $calls[] = 'checkpoint';
+            $urls[] = $url;
         },
         function () use (&$calls): void {
             $calls[] = 'end';
         },
     );
 
-    expect($calls)
-        ->toContain('start')
-        ->toContain('prepare')
-        ->toContain('checkpoint')
-        ->toContain('end');
+    expect($urls)->not->toBeEmpty()->toHaveCount($announced)
+        ->and(array_values(array_unique($calls)))->toBe(['start', 'prepare', 'checkpoint', 'end'])
+        ->and(end($calls))->toBe('end');
 });
 
 it('writes one XML per domain and includes expected URLs', function (): void {

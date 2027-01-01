@@ -111,7 +111,7 @@ it('declares committed marketplace assets for buyer-facing screenshot capture ta
         expect($screenshotPath)->toStartWith('packages/site-discovery/docs/screenshots/');
         expect(file_exists($packagePath . '/' . $packageRelativePath))->toBeTrue();
 
-        if (($contractEntry['id'] ?? null) === 'xml-sitemap-output') {
+        if (in_array($contractEntry['id'] ?? null, ['xml-sitemap-output', 'site-discovery-close-up'], true)) {
             continue;
         }
 
@@ -126,6 +126,7 @@ it('declares committed marketplace assets for buyer-facing screenshot capture ta
     }
 
     expect($marketplaceScreenshotPaths)->toBe([
+        'docs/screenshots/site-discovery-close-up.webp',
         'docs/assets/marketplace/extension-card.jpg',
         ...$requiredMarketplaceAssetPaths,
     ]);

@@ -8,6 +8,7 @@ use Capell\Core\Models\SiteDomain;
 use Capell\SiteDiscovery\Support\Sitemap\XmlSitemapGenerator;
 use Capell\SiteDiscovery\Tests\SiteDiscoveryTestCase;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Exceptions;
 
 uses(SiteDiscoveryTestCase::class);
 
@@ -118,4 +119,50 @@ it('runs incremental sitemap generation without deleting existing files', functi
         ->and($generator->incrementalSiteIds)->toBe([$site->id])
         ->and($generator->incrementalDomains)->toHaveCount(2)
         ->and(collect($generator->incrementalDomains)->pluck('regenerated')->all())->toBe([true, false]);
+});
+
+it('skips a site without a domain', function (): void {
+    Site::factory()->create();
+    $site = Site::factory()->withTranslations()->create();
+
+    $generator = seoSuiteCommandFakeXmlSitemapGenerator();
+    app()->instance(XmlSitemapGenerator::class, $generator);
+
+    $this->artisan('capell:xml-sitemap')->assertExitCode(Command::SUCCESS);
+
+    expect($generator->processedSiteIds)->toBe([$site->id]);
+});
+
+it('builds the sites after one that fails, and still says that it failed', function (): void {
+    Exceptions::fake();
+    $failingSite = Site::factory()->withTranslations()->create();
+    $site = Site::factory()->withTranslations()->create();
+
+    $generator = new class($failingSite->id) extends XmlSitemapGenerator
+    {
+        /** @var list<int> */
+        public array $processedSiteIds = [];
+
+        public function __construct(private readonly int $failingSiteId) {}
+
+        public function process(
+            Site $site,
+            ?Closure $start = null,
+            ?Closure $prepare = null,
+            ?Closure $checkpoint = null,
+            ?Closure $end = null,
+        ): void {
+            throw_if($site->id === $this->failingSiteId, RuntimeException::class, 'The disk is full.');
+
+            $this->processedSiteIds[] = $site->id;
+        }
+    };
+    app()->instance(XmlSitemapGenerator::class, $generator);
+
+    $this->artisan('capell:xml-sitemap')
+        ->expectsOutputToContain('The disk is full.')
+        ->assertExitCode(Command::FAILURE);
+
+    expect($generator->processedSiteIds)->toBe([$site->id]);
+    Exceptions::assertReported(RuntimeException::class);
 });

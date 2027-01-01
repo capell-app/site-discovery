@@ -23,13 +23,13 @@ Site Discovery builds the public HTML and XML sitemap outputs for enabled Capell
 
 - Package setup creates a missing sitemap page for each existing site, and a completed Capell installation runs the same check. Confirm each enabled site has a domain with a language before generating XML; a site without a domain, or a domain without a language, cannot be generated.
 - XML sets and incremental state are written to the filesystem configured by `capell.sitemap.disk` and `capell.sitemap.directory` (`local` and `sitemaps` by default). A rebuild writes every site domain and language into an isolated staging set, validates the complete XML/index inventory and required metadata, then promotes one current-set manifest. The public route reads only that promoted set, with flat-file fallback for installations upgrading from an earlier release.
-- Grant `View:PublicUrlRegistryPage` only to users who may see the canonical URL inventory. The current registry action aggregates every registered contributor and the page does not apply the admin's assigned-site scope, so this permission exposes rows across sites.
+- Grant `View:PublicUrlRegistryPage` only to users who may see the canonical URL inventory. Somebody who works on certain sites sees the addresses of those sites only.
 - Keep a queue worker running. Page saves and deletions are handled by queued listeners, which then dispatch a delayed per-site incremental regeneration job. New-site regeneration is queued as well.
 
 ## Understand the generation lifecycle
 
 - A page save or deletion requests regeneration for its owning site. Requests are debounced for 60 seconds by default, and duplicate pending work is coalesced. A page with no owning site is ignored.
-- The per-site incremental job is unique and has one attempt. It skips publication when every domain is unchanged; when any domain changes, it publishes one complete replacement set for every domain and language on the site. A failed job is therefore not retried by this package; inspect the queue failure and run a fresh generation after correcting the cause.
+- The per-site incremental job is unique and has three attempts. It skips publication when every domain is unchanged; when any domain changes, it publishes one complete replacement set for every domain and language on the site. When another build of the site is still running, or pages keep changing while it runs, it asks for a new build a minute later instead of failing, so the last change of a large import reaches the sitemap. Each time it writes a warning with the reason to the log, and after 30 times in a row it fails, so a build that can never finish does not stay hidden. A build that a worker stops at its time limit fails at once. On the `sync`, `deferred` and `background` queues there is no later moment, and it reports the error. After a job that failed for good, correct the cause and run a fresh generation.
 - The optional incremental schedule is disabled by default. When enabled through `capell-site-discovery.incremental_sitemap_schedule.enabled`, it runs `capell:xml-sitemap --incremental` at 02:30 daily by default, without overlap and on one server. The frequency can instead be one of the supported interval values or a configured cron expression. The Laravel scheduler must be running for this safety sweep.
 - `capell:xml-sitemap` rebuilds every enabled site, while `--site=<id>` limits it and `--incremental` skips sites whose recorded URL state is unchanged. Full and incremental rebuilds leave the currently served set in place until a complete replacement passes validation.
 - The global admin sitemap tool queues one atomic generation job per enabled site. Only a global admin or configured super-admin may start it. If the queue is stopped or a job fails, the previous complete sitemap set remains available; inspect the failed job and rebuild after correcting the cause.
@@ -43,9 +43,9 @@ For operational recovery, correct the generation or storage failure, run `capell
 
 A URL is in one of three queue states:
 
-- **Needs attention** means at least one output that this URL is eligible for does not contain it. This is the only state that is repair work.
+- **Needs attention** means at least one output that this URL is eligible for does not contain it. This is the only state that is repair work. A page that HTML Cache has not stored yet does not count: the first visitor stores it.
 - **Cannot be checked** means no output is missing it, but at least one eligible output has no coverage provider installed. This is not proof that the URL is missing.
-- **Healthy** means every eligible output contains the URL. Ineligible and noindex URLs are healthy, not broken.
+- **Healthy** means every eligible output contains the URL, or only the stored copy of HTML Cache is still to come. Ineligible and noindex URLs are healthy, not broken.
 
 The per-output statuses under row details are unchanged:
 

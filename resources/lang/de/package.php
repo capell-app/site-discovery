@@ -5,7 +5,7 @@ declare(strict_types=1);
 return [
     'description' => 'Machen Sie jede veröffentlichte Capell-Seite mit automatischen XML-Sitemaps, einer HTML-Sitemap und dem kanonischen Register öffentlicher URLs auffindbar.',
     'setup' => [
-        'completed' => 'Site Discovery hat eine HTML-Sitemap sichergestellt. Sites: :count.',
+        'completed' => 'Site Discovery hat eine HTML-Sitemap sichergestellt. Websites: :count.',
     ],
     'health' => [
         'public_urls' => [

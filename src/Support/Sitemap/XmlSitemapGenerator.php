@@ -48,6 +48,13 @@ class XmlSitemapGenerator
     protected ?Closure $generatorFactory = null;
 
     /**
+     * The site's public addresses, read once for a build. Reading them asks every package for the pages of every site.
+     *
+     * @var Collection<int, PublicUrlRegistryEntryData>|null
+     */
+    private ?Collection $siteRegistryEntries = null;
+
+    /**
      * Set a custom generator factory (for tests).
      */
     public function setGeneratorFactory(?Closure $factory): void
@@ -312,6 +319,7 @@ class XmlSitemapGenerator
 
         $contexts = [];
         $state = new SitemapStateStore($this->disk(), $this->directory());
+        $this->siteRegistryEntries = null;
 
         foreach ($site->siteDomains as $domain) {
             if ($this->generatorFactory instanceof Closure) {
@@ -341,6 +349,8 @@ class XmlSitemapGenerator
                 'urlState' => $state->buildUrlMap($items),
             ];
         }
+
+        $this->siteRegistryEntries = null;
 
         return $contexts;
     }
@@ -627,7 +637,11 @@ class XmlSitemapGenerator
         $registryEntries = $this->registryEntriesForDomain($site, $language, $domain);
         $qualityReport = ValidateSitemapQualityAction::run($registryEntries);
 
+        // The list of public addresses holds every page a visitor can open, a copy of another page included.
+        $copies = PagesLeftToTheirMainPage::addressesIn($registryEntries);
+
         $registryItems = $registryEntries
+            ->reject(fn (PublicUrlRegistryEntryData $entry): bool => isset($copies[rtrim($entry->canonicalUrl, '/')]))
             ->reject(fn (PublicUrlRegistryEntryData $entry): bool => $qualityReport->hasErrorsForUrl($entry->canonicalUrl))
             ->map(fn (PublicUrlRegistryEntryData $entry): SitemapUrlItemData => new SitemapUrlItemData(
                 loc: $entry->canonicalUrl,
@@ -716,8 +730,11 @@ class XmlSitemapGenerator
      */
     private function registryEntriesForDomain(Site $site, Language $language, SiteDomain $domain): Collection
     {
-        return BuildPublicUrlRegistryAction::run()
+        $this->siteRegistryEntries ??= BuildPublicUrlRegistryAction::run()
             ->filter(fn (PublicUrlRegistryEntryData $entry): bool => $this->matchesSite($entry, $site))
+            ->values();
+
+        return $this->siteRegistryEntries
             ->filter(fn (PublicUrlRegistryEntryData $entry): bool => $this->matchesLanguage($entry, $language))
             ->filter(fn (PublicUrlRegistryEntryData $entry): bool => $this->belongsToDomain($entry->canonicalUrl, $domain))
             ->values();

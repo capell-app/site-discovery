@@ -87,6 +87,16 @@ it('marks a URL missing from an eligible output as needing attention', function 
         ->and($item->missingIssues()[0]->nextStep)->toBe(PublicUrlOutput::Sitemap->missingNextStep());
 });
 
+it('does not ask the owner to act on a page that HTML Cache has not stored yet', function (): void {
+    $queue = BuildPublicUrlRepairQueueAction::run(repairQueueReport(
+        repairQueueRow(htmlCacheStatus: GeneratedOutputParityStatus::Missing),
+    ));
+
+    expect($queue->hasWork())->toBeFalse()
+        ->and($queue->items[0]->status)->toBe(PublicUrlRepairStatus::Healthy)
+        ->and($queue->items[0]->affects(PublicUrlOutput::HtmlCache))->toBeTrue();
+});
+
 it('reads unknown coverage as unavailable rather than missing', function (): void {
     $queue = BuildPublicUrlRepairQueueAction::run(repairQueueReport(
         repairQueueRow(htmlCacheStatus: GeneratedOutputParityStatus::Unknown),

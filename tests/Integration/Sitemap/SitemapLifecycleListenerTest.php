@@ -53,34 +53,6 @@ function seoSuiteLifecycleFakeXmlSitemapGenerator(): XmlSitemapGenerator
     };
 }
 
-it('retries and serializes queued sitemap lifecycle listeners', function (
-    RegenerateSitemapsOnPageDeleted|RegenerateSitemapsOnPageSaved|RegenerateSitemapsOnSiteCreated $listener,
-    PageDeleted|PageSaved|SiteCreated $event,
-): void {
-    $middleware = $listener->middleware($event);
-
-    expect($listener->tries)->toBe(3)
-        ->and($listener->backoff)->toBe([10, 60])
-        ->and($middleware)->toHaveCount(1)
-        ->and($middleware[0]->key)->toBe('capell-site-discovery:sitemap-lifecycle:site:55')
-        ->and($middleware[0]->releaseAfter)->toBe(10)
-        ->and($middleware[0]->expiresAfter)->toBe(120)
-        ->and($middleware[0]->shareKey)->toBeTrue();
-})->with([
-    fn (): array => [
-        new RegenerateSitemapsOnPageDeleted,
-        new PageDeleted((new Page)->forceFill(['site_id' => 55])),
-    ],
-    fn (): array => [
-        new RegenerateSitemapsOnPageSaved,
-        new PageSaved((new Page)->forceFill(['site_id' => 55])),
-    ],
-    fn (): array => [
-        new RegenerateSitemapsOnSiteCreated(seoSuiteLifecycleFakeXmlSitemapGenerator()),
-        new SiteCreated((new Site)->forceFill(['id' => 55]), []),
-    ],
-]);
-
 it('reports terminal sitemap lifecycle failures', function (
     RegenerateSitemapsOnPageDeleted|RegenerateSitemapsOnPageSaved|RegenerateSitemapsOnSiteCreated $listener,
     PageDeleted|PageSaved|SiteCreated $event,
@@ -112,7 +84,7 @@ it('reports terminal sitemap lifecycle failures', function (
         42,
     ],
     fn (): array => [
-        new RegenerateSitemapsOnSiteCreated(seoSuiteLifecycleFakeXmlSitemapGenerator()),
+        new RegenerateSitemapsOnSiteCreated,
         new SiteCreated((new Site)->forceFill(['id' => 55]), []),
         55,
     ],
@@ -191,6 +163,7 @@ it('regenerates the new site sitemap after site creation workflow runs', functio
         'name' => 'Example Site',
         'language_id' => $language->id,
     ]);
+    defer()->invoke();
 
     expect($generator->incrementalSiteIds)->toBe([$site->id]);
 });
@@ -219,7 +192,7 @@ it('skips sitemap generation for a site created before any domain exists', funct
 
     expect($site->siteDomains()->exists())->toBeFalse();
 
-    $listener = new RegenerateSitemapsOnSiteCreated(resolve(XmlSitemapGenerator::class));
+    $listener = new RegenerateSitemapsOnSiteCreated;
 
     $listener->handle(new SiteCreated($site, ['name' => 'Example Site', 'language_id' => $language->id]));
 
@@ -366,7 +339,7 @@ it('skips a queued regeneration when the site has no domain to publish', functio
     app()->instance(XmlSitemapGenerator::class, $generator);
     $site = Site::factory()->language(Language::factory()->create())->create();
 
-    (new RegenerateSiteSitemapIncrementallyJob($site->id))->handle();
+    new RegenerateSiteSitemapIncrementallyJob($site->id)->handle();
 
     expect($generator->incrementalSiteIds)->toBe([]);
 });

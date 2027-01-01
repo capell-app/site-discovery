@@ -10,7 +10,7 @@ This builds on Discovery Foundation, which comes with it. Under the Insights & h
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/site-discovery).
 - **Licence:** Published under MIT in `composer.json`.
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.100`, `capell-app/discovery-foundation ^1.0.45`, `capell-app/frontend ^1.0.79`.
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.100`, `capell-app/discovery-foundation ^1.0.45`, `capell-app/frontend ^1.0.101`.
 - **Install:** `composer require capell-app/site-discovery`.
 
 ## Quick Start
@@ -29,7 +29,7 @@ URL and discovery-output contracts let packages contribute public records while 
 
 ## Limits And Pitfalls
 
-- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.100`, `capell-app/discovery-foundation ^1.0.45`, `capell-app/frontend ^1.0.79`.
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.100`, `capell-app/discovery-foundation ^1.0.45`, `capell-app/frontend ^1.0.101`.
 - Review middleware, throttling, signatures, and public-output safety in `routes/web.php` before exposing routes.
 - Keep the host Laravel scheduler running so package-registered schedules can execute: `capell:xml-sitemap --incremental (manifest declared)`.
 - Keep public Blade and cached HTML free of authoring markers, model IDs, permissions, signed editor URLs, and lazy database queries.
@@ -49,6 +49,7 @@ URL and discovery-output contracts let packages contribute public records while 
 - Public URL Registry repair queue (admin).
 - Public URL Registry row details (admin).
 - Page resource sitemap action with admin sidebar menu open (admin).
+- Close-up of the public site map (frontend).
 
 ## Install Impact
 

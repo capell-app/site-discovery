@@ -14,8 +14,6 @@ uses(SiteDiscoveryTestCase::class);
 
 it('does not schedule incremental sitemap regeneration by default', function (): void {
     PackageInstallationTestCase::assertInProcessInstallation('site-discovery', function (Application $app, Closure $refresh): void {
-        config()->set('capell-site-discovery.incremental_sitemap_schedule.enabled', false);
-
         $schedule = new Schedule;
         app()->instance(Schedule::class, $schedule);
 

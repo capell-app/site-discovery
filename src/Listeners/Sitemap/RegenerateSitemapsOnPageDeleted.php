@@ -11,7 +11,6 @@ use Capell\SiteDiscovery\Actions\NotifyPageUrlChangesAction;
 use Capell\SiteDiscovery\Actions\RequestSiteSitemapRegenerationAction;
 use Capell\SiteDiscovery\Providers\SiteDiscoveryServiceProvider;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
-use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -41,28 +40,13 @@ class RegenerateSitemapsOnPageDeleted implements ShouldQueueAfterCommit
         });
     }
 
-    /**
-     * @return list<WithoutOverlapping>
-     */
-    public function middleware(PageDeleted $event): array
-    {
-        return [(new WithoutOverlapping($this->overlapKey($event->page->site_id)))->releaseAfter(10)->expireAfter(120)->shared()];
-    }
-
     public function failed(PageDeleted $event, ?Throwable $exception): void
     {
         Log::error('Queued page deletion sitemap update failed permanently.', [
             'page_id' => $event->page->getKey(),
             'site_id' => $event->page->site_id,
-            'exception_class' => $exception !== null ? $exception::class : null,
+            'exception_class' => $exception instanceof Throwable ? $exception::class : null,
             'exception_code' => $exception?->getCode(),
         ]);
-    }
-
-    private function overlapKey(mixed $siteId): string
-    {
-        return is_int($siteId) || is_string($siteId)
-            ? 'capell-site-discovery:sitemap-lifecycle:site:' . $siteId
-            : 'capell-site-discovery:sitemap-lifecycle:' . self::class;
     }
 }

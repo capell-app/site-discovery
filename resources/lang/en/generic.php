@@ -105,6 +105,8 @@ return [
     ],
     'queue_view' => 'Queue view',
     'registry_urls' => 'Registry URLs',
+    'show_more' => 'Show more',
+    'shown_of_total' => ':shown of :total shown',
     'site' => 'Site',
     'sitemap' => 'Sitemap',
     'sitemap_meta_description' => 'A list of the pages on this site, for visitors and search engines.',

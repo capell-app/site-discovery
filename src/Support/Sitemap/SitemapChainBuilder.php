@@ -22,7 +22,7 @@ final class SitemapChainBuilder
     public static function build(Page $page, ?Collection $children = null, bool $withEditUrl = false): SitemapPageData
     {
         $node = new SitemapPageData(
-            label: $page->translation->label ?? $page->name,
+            label: $page->translation->label ?? ($withEditUrl ? $page->name : ''),
             url: self::pageUrl($page),
             children: $children,
             lastModified: SitemapPageData::resolveLastModified($page),
@@ -44,7 +44,7 @@ final class SitemapChainBuilder
             }
 
             $node = new SitemapPageData(
-                label: $ancestor->translation->label ?? $ancestor->name,
+                label: $ancestor->translation->label ?? ($withEditUrl ? $ancestor->name : ''),
                 url: self::pageUrl($ancestor),
                 children: collect([$node]),
                 lastModified: SitemapPageData::resolveLastModified($ancestor),

@@ -13,6 +13,7 @@ use Capell\SiteDiscovery\Data\GeneratedOutputParityReportData;
 use Capell\SiteDiscovery\Data\GeneratedOutputParityRowData;
 use Capell\SiteDiscovery\Data\SitemapUrlItemData;
 use Capell\SiteDiscovery\Enums\GeneratedOutputParityStatus;
+use Capell\SiteDiscovery\Support\Sitemap\PagesLeftToTheirMainPage;
 use Capell\SiteDiscovery\Support\Sitemap\SitemapPublicationStore;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -60,6 +61,8 @@ final class BuildGeneratedOutputParityReportAction
         $htmlCacheIndex = $this->buildGeneratedOutputIndex(GeneratedOutputCoverageSource::HTML_CACHE, $htmlCacheUrls, $coverageIndexes);
         $agentDeliveryIndex = $this->buildGeneratedOutputIndex(GeneratedOutputCoverageSource::AGENT_DELIVERY, $agentDeliveryUrls, $coverageIndexes);
 
+        $copies = PagesLeftToTheirMainPage::addressesIn($registry);
+
         $rows = $registry
             ->map(fn (PublicUrlRegistryEntryData $entry): GeneratedOutputParityRowData => $this->row(
                 $entry,
@@ -68,6 +71,7 @@ final class BuildGeneratedOutputParityReportAction
                 $searchIndex,
                 $htmlCacheIndex,
                 $agentDeliveryIndex,
+                isset($copies[rtrim($entry->canonicalUrl, '/')]),
             ))
             ->values()
             ->all();
@@ -98,9 +102,10 @@ final class BuildGeneratedOutputParityReportAction
         array $searchIndex,
         array $htmlCacheIndex,
         array $agentDeliveryIndex,
+        bool $isLeftToMainPage,
     ): GeneratedOutputParityRowData {
         $isIndexable = $entry->indexability === PublicUrlIndexability::Indexable;
-        $isSitemapEligible = $isIndexable && $entry->isSitemapEligible && $this->isSitemapContentType($entry->contentType);
+        $isSitemapEligible = $isIndexable && $entry->isSitemapEligible && ! $isLeftToMainPage && $this->isSitemapContentType($entry->contentType);
         $isAiEligible = $isIndexable && $entry->isAiDiscoveryEligible;
 
         $sitemapStatus = $this->statusFor($entry->canonicalUrl, $isSitemapEligible, $sitemapIndex);
@@ -121,7 +126,7 @@ final class BuildGeneratedOutputParityReportAction
             lastModified: $entry->lastModified,
             indexability: $entry->indexability,
             contentType: $entry->contentType,
-            isSitemapEligible: $entry->isSitemapEligible,
+            isSitemapEligible: $entry->isSitemapEligible && ! $isLeftToMainPage,
             isAiDiscoveryEligible: $entry->isAiDiscoveryEligible,
             sitemapStatus: $sitemapStatus,
             aiDiscoveryStatus: $aiDiscoveryStatus,

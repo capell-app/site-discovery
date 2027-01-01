@@ -9,7 +9,6 @@ use Capell\Core\Models\Language;
 use Capell\Core\Models\Page;
 use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Site;
-use Capell\HtmlCache\Actions\ClearCachedUrlsForModelAction;
 use Capell\HtmlCache\Providers\HtmlCacheServiceProvider;
 use Capell\HtmlCache\Support\Cache\HtmlCacheStore;
 use Capell\SiteDiscovery\Support\Creator\SitemapPageCreator;
@@ -30,6 +29,7 @@ beforeEach(function (): void {
     config()->set('capell-html-cache.enabled', true);
     config()->set('capell-html-cache.write_enabled', true);
     config()->set('capell.disable_cache', false);
+
     $languages = Language::factory()->count(1)->create();
     $this->site = Site::factory()->withTranslations($languages)->create();
     $address = resolve(SitemapPageCreator::class)->createSitemapPage($this->site, $languages)->pageUrl;
@@ -97,8 +97,9 @@ it('clears the Sitemap page and no other for one change, and also when what visi
         ->and(get($this->address)->headers->get('X-Frontend-Cache'))->toBe('MISS');
 });
 
-it('queues work for the stored Sitemap page only while HTML Cache is installed', function (bool $isInstalled): void {
-    resolve(DeferredCallbackCollection::class)->invoke();
+it('takes the stored Sitemap page away without a queue worker, and only while HTML Cache is installed', function (bool $isInstalled): void {
+    storedSitemapPageText($this->address);
+    expect(Storage::disk('page_cache')->allFiles())->not->toBe([]);
     CapellCore::forcePackageInstalled(HtmlCacheServiceProvider::$packageName, $isInstalled);
     expect(CapellCore::isPackageAvailable(HtmlCacheServiceProvider::$packageName))->toBeTrue();
     Queue::fake();
@@ -106,9 +107,5 @@ it('queues work for the stored Sitemap page only while HTML Cache is installed',
     resolve(SitemapPublicReadWithdrawalStep::class)($this->site->id);
     resolve(DeferredCallbackCollection::class)->invoke();
 
-    if ($isInstalled) {
-        ClearCachedUrlsForModelAction::assertPushed();
-    } else {
-        ClearCachedUrlsForModelAction::assertNotPushed();
-    }
+    expect(Storage::disk('page_cache')->allFiles() === [])->toBe($isInstalled);
 })->with(['installed' => [true], 'in the code base only' => [false]]);

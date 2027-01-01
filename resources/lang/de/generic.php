@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'site_unavailable' => 'Nicht verfügbare Site (:key)',
+    'site_unavailable' => 'Nicht verfügbare Website (:key)',
     'advanced_filters' => 'Erweiterte Filter',
     'ai_discovery_eligible' => 'Für KI-Erkennung geeignet',
     'all_ai_discovery_states' => 'Alle KI-Status',
@@ -12,7 +12,7 @@ return [
     'all_languages' => 'Alle Sprachen',
     'all_outputs' => 'Alle Ausgaben',
     'all_sitemap_states' => 'Alle Sitemap-Status',
-    'all_sites' => 'Alle Sites',
+    'all_sites' => 'Alle Websites',
     'all_source_packages' => 'Alle Pakete',
     'clear_filters' => 'Filter zurücksetzen',
     'content_type' => 'Inhaltstyp',
@@ -21,7 +21,7 @@ return [
     'full_output_matrix' => 'Vollständige Eignungs- und Ausgabematrix',
     'generated_output_parity_error' => [
         'missing_agent_delivery' => 'Fehlt in Agent Delivery.',
-        'missing_ai_discovery' => 'Fehlt in AI Discovery.',
+        'missing_ai_discovery' => 'KI-Dienste finden die Seite nicht.',
         'missing_html_cache' => 'Fehlt im HTML Cache.',
         'missing_search' => 'Fehlt in der Suche.',
         'missing_sitemap' => 'Fehlt in der Sitemap.',
@@ -64,12 +64,12 @@ return [
             'unavailable_reason' => 'Kein installiertes Paket meldet eine Agent-Delivery-Abdeckung, daher kann diese Ausgabe nicht geprüft werden.',
         ],
         'ai_discovery' => [
-            'label' => 'AI Discovery',
-            'missing_next_step' => 'Veröffentlichen Sie die Seite erneut, erstellen Sie dann die AI-Discovery-Ausgabe neu und prüfen Sie diese Warteschlange erneut.',
-            'missing_reason' => 'Diese URL ist für AI Discovery geeignet, fehlt aber in der erzeugten AI-Discovery-Ausgabe.',
-            'responsible_area' => 'AI Discovery',
-            'unavailable_next_step' => 'Installieren oder aktivieren Sie ein AI-Discovery-Paket, wenn Sie hier eine Abdeckung erwarten.',
-            'unavailable_reason' => 'Kein installiertes Paket meldet eine AI-Discovery-Abdeckung, daher kann diese Ausgabe nicht geprüft werden.',
+            'label' => 'KI-Auffindbarkeit',
+            'missing_next_step' => 'Veröffentlichen Sie die Seite erneut, erstellen Sie dann die Ausgabe für KI-Dienste neu und prüfen Sie diese Warteschlange erneut.',
+            'missing_reason' => 'Diese URL ist für KI-Dienste geeignet, fehlt aber in der erzeugten Ausgabe für KI-Dienste.',
+            'responsible_area' => 'KI-Auffindbarkeit',
+            'unavailable_next_step' => 'Installieren oder aktivieren Sie eine Erweiterung für KI-Auffindbarkeit, wenn Sie hier eine Abdeckung erwarten.',
+            'unavailable_reason' => 'Kein installiertes Paket meldet eine Abdeckung für KI-Dienste, daher kann diese Ausgabe nicht geprüft werden.',
         ],
         'html_cache' => [
             'label' => 'HTML Cache',
@@ -82,8 +82,8 @@ return [
         'search' => [
             'label' => 'Suche',
             'missing_next_step' => 'Indexieren Sie die Seite im Such-Paket neu und prüfen Sie dann diese Warteschlange erneut.',
-            'missing_reason' => 'Diese URL ist indexierbar, fehlt aber im Suchindex der Site.',
-            'responsible_area' => 'Site-Suche',
+            'missing_reason' => 'Diese URL ist indexierbar, fehlt aber im Suchindex der Website.',
+            'responsible_area' => 'Website-Suche',
             'unavailable_next_step' => 'Installieren oder aktivieren Sie ein Such-Paket, wenn Sie hier eine Abdeckung erwarten.',
             'unavailable_reason' => 'Kein installiertes Paket meldet eine Suchabdeckung, daher kann diese Ausgabe nicht geprüft werden.',
         ],
@@ -105,7 +105,9 @@ return [
     ],
     'queue_view' => 'Warteschlangenansicht',
     'registry_urls' => 'Registry-URLs',
-    'site' => 'Site',
+    'show_more' => 'Mehr anzeigen',
+    'shown_of_total' => ':shown von :total angezeigt',
+    'site' => 'Website',
     'sitemap' => 'Sitemap',
     'sitemap_meta_description' => 'Eine Liste der Seiten dieser Website für Besucher und Suchmaschinen.',
     'sitemap_eligible' => 'Für Sitemap geeignet',

@@ -11,6 +11,8 @@ use Capell\SiteDiscovery\Actions\DiscoverPublicPagesAction;
 use Capell\SiteDiscovery\Data\DiscoverablePageData;
 use Capell\SiteDiscovery\Data\SitemapPageData;
 use Capell\SiteDiscovery\Support\Sitemap\AbstractSitemapPages;
+use Capell\SiteDiscovery\Support\Sitemap\PagesLeftToTheirMainPage;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use LogicException;
@@ -72,13 +74,43 @@ class PagesSitemap extends AbstractSitemapPages
      */
     private function uncachedPages(): Collection
     {
-        return DiscoverPublicPagesAction::run($this->site, $this->language)
+        $listed = DiscoverPublicPagesAction::run($this->site, $this->language, withText: false);
+        $copies = PagesLeftToTheirMainPage::among($listed);
+
+        return $listed
             ->map(fn (DiscoverablePageData $data): ?Page => $data->page)
             ->filter(fn (?Page $page): bool => $page instanceof Page)
             ->pipe(fn (Collection $pages): NestedsetCollection => new NestedsetCollection($pages->all()))
             ->pipe(fn (NestedsetCollection $pages): Collection => collect($pages->toTree()))
+            ->pipe(fn (Collection $pages): Collection => $copies === [] ? $pages : collect($this->withoutCopies($pages, $copies)))
             ->filter(fn (Page $page): bool => SitemapPageData::hasPersistedPageUrl($page))
             ->map(fn (Page $page): SitemapPageData => $this->format($page));
+    }
+
+    /**
+     * A copy goes, and the pages below it move up to its place.
+     *
+     * @param  iterable<array-key, Page>  $pages
+     * @param  array<int, string>  $copies
+     * @return list<Page>
+     */
+    private function withoutCopies(iterable $pages, array $copies): array
+    {
+        $kept = [];
+
+        foreach ($pages as $page) {
+            $children = $this->withoutCopies($page->children, $copies);
+
+            if (isset($copies[$page->id])) {
+                array_push($kept, ...$children);
+
+                continue;
+            }
+
+            $kept[] = $page->setRelation('children', new EloquentCollection($children));
+        }
+
+        return $kept;
     }
 
     private function cacheKey(int $siteId, int $languageId): string

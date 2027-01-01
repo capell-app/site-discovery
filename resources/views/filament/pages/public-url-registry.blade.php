@@ -2,6 +2,7 @@
     @php
         $queue = $this->queue();
         $items = $this->items();
+        $siteNames = $this->siteOptions();
         $outputCases = \Capell\SiteDiscovery\Enums\PublicUrlOutput::cases();
     @endphp
 
@@ -107,7 +108,7 @@
                         <option value="">
                             {{ __('capell-site-discovery::generic.all_sites') }}
                         </option>
-                        @foreach ($this->siteOptions() as $value => $label)
+                        @foreach ($siteNames as $value => $label)
                             <option value="{{ $value }}">{{ $label }}</option>
                         @endforeach
                     </x-filament::input.select>
@@ -260,7 +261,7 @@
         class="space-y-3"
         data-public-url-repair-queue
     >
-        @forelse ($items as $item)
+        @forelse (array_slice($items, 0, $this->visibleRows) as $item)
             <div
                 wire:key="public-url-repair-item-{{ hash('xxh128', $item->canonicalUrl()) }}"
                 class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-gray-900"
@@ -280,7 +281,7 @@
                         >
                             <span>{{ $item->row->sourcePackage }}</span>
                             <span>
-                                {{ __('capell-site-discovery::generic.site') }}: {{ $item->row->siteKey }}
+                                {{ __('capell-site-discovery::generic.site') }}: {{ $siteNames[(string) $item->row->siteKey] ?? $item->row->siteKey }}
                             </span>
                             <span>
                                 {{ __('capell-site-discovery::generic.language') }}: {{ $item->row->languageCode ?? $item->row->languageKey }}
@@ -423,5 +424,20 @@
                 {{ $this->emptyStateMessage() }}
             </div>
         @endforelse
+
+        @if (count($items) > $this->visibleRows)
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <span class="text-sm text-gray-600 dark:text-gray-400">
+                    {{ __('capell-site-discovery::generic.shown_of_total', ['shown' => \Illuminate\Support\Number::format($this->visibleRows, precision: 0, locale: app()->getLocale()), 'total' => \Illuminate\Support\Number::format(count($items), precision: 0, locale: app()->getLocale())]) }}
+                </span>
+                <x-filament::button
+                    color="gray"
+                    type="button"
+                    wire:click="showMore"
+                >
+                    {{ __('capell-site-discovery::generic.show_more') }}
+                </x-filament::button>
+            </div>
+        @endif
     </div>
 </x-filament-panels::page>

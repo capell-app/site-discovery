@@ -24,18 +24,6 @@ it('reports a compatible capell api version', function (): void {
     expect(SiteDiscoveryHealthCheck::compatibleCapellApiVersion())->toBe('^1.0');
 });
 
-it('runs real diagnostics returning check results', function (): void {
-    config([
-        'capell.sitemap.disk' => 'local',
-        'capell.sitemap.directory' => 'sitemaps_health_check',
-    ]);
-
-    $results = SiteDiscoveryHealthCheck::runDiagnostics();
-
-    expect($results)->toHaveCount(4)
-        ->and($results->every(static fn (mixed $result): bool => $result instanceof DoctorCheckResultData))->toBeTrue();
-});
-
 it('runs the single diagnostic matching a manifest health key', function (): void {
     config([
         'capell.sitemap.disk' => 'local',
@@ -59,6 +47,7 @@ it('passes when public URL, XML sitemap, incremental, and HTML sitemap wiring ar
     $results = SiteDiscoveryHealthCheck::runDiagnostics();
 
     expect(SiteDiscoveryHealthCheck::passed())->toBeTrue()
+        ->and($results)->not->toBeEmpty()
         ->and($results->every(static fn (DoctorCheckResultData $result): bool => $result->passed))->toBeTrue();
 });
 

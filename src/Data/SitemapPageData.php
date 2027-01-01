@@ -61,7 +61,7 @@ class SitemapPageData extends Data
         $children = self::loadedChildren($page);
 
         return new self(
-            label: $translation instanceof Translation ? ($translation->label ?? $page->name) : $page->name,
+            label: ($translation instanceof Translation ? $translation->label : null) ?? ($withEditUrl ? $page->name : ''),
             url: self::pageUrl($page),
             children: $page->hasPageHierarchy() && $children instanceof Collection
                 ? $children

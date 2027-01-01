@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Capell\Admin\Enums\NavigationGroupEnum;
 use Capell\Admin\Support\Extensions\ExtensionPageRegistry;
 use Capell\Core\Contracts\Extensions\ExtensionContribution;
@@ -357,6 +356,12 @@ it('explains an empty repair queue instead of showing a filter message', functio
 });
 
 it('guards the registry page with the Shield page permission', function (): void {
-    expect(class_uses_recursive(PublicUrlRegistryPage::class))
-        ->toContain(HasPageShield::class);
+    test()->actingAsUser();
+
+    expect(PublicUrlRegistryPage::canAccess())->toBeFalse();
+    Livewire::test(PublicUrlRegistryPage::class)->assertForbidden();
+
+    test()->actingAsAdmin();
+
+    expect(PublicUrlRegistryPage::canAccess())->toBeTrue();
 });

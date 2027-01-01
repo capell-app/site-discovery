@@ -10,6 +10,7 @@ use Capell\Core\Models\SiteDomain;
 use Capell\SiteDiscovery\Contracts\DiscoverableUrlSource;
 use Capell\SiteDiscovery\Data\DiscoverablePageData;
 use Capell\SiteDiscovery\Data\DiscoverableUrlData;
+use Capell\SiteDiscovery\Support\Sitemap\PagesLeftToTheirMainPage;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -27,8 +28,11 @@ final class DiscoverPublicUrlsAction
      */
     public function handle(Site $site, Language $language, bool $includePages = true, ?SiteDomain $domain = null): Collection
     {
+        $pages = $includePages ? DiscoverPublicPagesAction::run($site, $language, withText: false) : collect();
+        $copies = PagesLeftToTheirMainPage::among($pages);
         $pageUrls = $includePages
-            ? DiscoverPublicPagesAction::run($site, $language)
+            ? $pages
+                ->reject(static fn (DiscoverablePageData $page): bool => isset($copies[$page->pageId]))
                 ->map(fn (DiscoverablePageData $page): DiscoverableUrlData => new DiscoverableUrlData(
                     loc: $page->url,
                     lastModified: $page->lastModified,

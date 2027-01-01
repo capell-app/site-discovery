@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\SiteDiscovery\Actions;
 
 use Capell\Core\Models\Site;
+use Capell\SiteDiscovery\Exceptions\SitemapGenerationRunningException;
 use Capell\SiteDiscovery\Support\Sitemap\XmlSitemapGenerator;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
@@ -28,7 +29,7 @@ final class GenerateSitemapIncrementallyAction
                     resolve(XmlSitemapGenerator::class)->processIncremental($site);
                 });
         } catch (LockTimeoutException $lockTimeoutException) {
-            throw new RuntimeException(
+            throw new SitemapGenerationRunningException(
                 'Sitemap generation is already running for this site.',
                 $lockTimeoutException->getCode(),
                 previous: $lockTimeoutException,

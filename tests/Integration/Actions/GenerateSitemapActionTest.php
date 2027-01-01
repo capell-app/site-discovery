@@ -297,9 +297,11 @@ it('exposes per-site queue middleware to prevent overlapping sitemap jobs', func
 
     // @phpstan-ignore-next-line arguments.count
     $middleware = (new GenerateSitemapAction)->getJobMiddleware($site);
+    // @phpstan-ignore-next-line arguments.count
+    $otherSite = (new GenerateSitemapAction)->getJobMiddleware(Site::factory()->create());
 
-    expect($middleware)->toHaveCount(1)
-        ->and($middleware[0])->toBeInstanceOf(WithoutOverlapping::class);
+    expect($middleware[0])->toBeInstanceOf(WithoutOverlapping::class)
+        ->and($middleware[0]->key)->not->toBe($otherSite[0]->key);
 });
 
 it('cleans the generating counter when a site sitemap generation lock is already held', function (): void {

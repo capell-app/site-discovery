@@ -22,7 +22,7 @@ use Lorisleiva\Actions\Concerns\AsObject;
  * adapts its result for the sitemap and discovery outputs, so the two
  * packages cannot drift.
  *
- * @method static Collection<int, DiscoverablePageData> run(Site $site, Language $language, ?SiteDomain $publishingDomain = null, ?array<int, int|string> $pageIds = null)
+ * @method static Collection<int, DiscoverablePageData> run(Site $site, Language $language, ?SiteDomain $publishingDomain = null, ?array<int, int|string> $pageIds = null, bool $withText = true)
  */
 final class DiscoverPublicPagesAction
 {
@@ -32,11 +32,12 @@ final class DiscoverPublicPagesAction
     /**
      * @param  SiteDomain|null  $publishingDomain  the domain the output is served from; every address is built, and judged for public readability, on it
      * @param  array<int, int>|null  $pageIds  restrict discovery to these pages
+     * @param  bool  $withText  false when only the addresses are needed; the pages then come without their text
      * @return Collection<int, DiscoverablePageData>
      */
-    public function handle(Site $site, Language $language, ?SiteDomain $publishingDomain = null, ?array $pageIds = null): Collection
+    public function handle(Site $site, Language $language, ?SiteDomain $publishingDomain = null, ?array $pageIds = null, bool $withText = true): Collection
     {
-        return FoundationDiscoverPublicPagesAction::run($site, $language, $pageIds, $publishingDomain)
+        return FoundationDiscoverPublicPagesAction::run($site, $language, $pageIds, $publishingDomain, $withText)
             ->map(static fn (FoundationDiscoverablePageData $page): DiscoverablePageData => new DiscoverablePageData(
                 pageId: $page->pageId,
                 title: $page->title,

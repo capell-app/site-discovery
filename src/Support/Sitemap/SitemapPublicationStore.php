@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\SiteDiscovery\Support\Sitemap;
 
+use Capell\Core\Models\Site;
 use Capell\Core\Support\PublicRead\PublicPageReadEligibilityRegistry;
 use Capell\Core\Support\PublicRead\PublicReadEligibilityState;
 use Capell\SiteDiscovery\Data\StagedSitemapDomainData;
@@ -106,7 +107,7 @@ final class SitemapPublicationStore
 
             $this->writeManifest([
                 'version' => self::MANIFEST_VERSION,
-                'sites' => $sites,
+                'sites' => $this->withoutAddressesOf($sitemapSet, $sites),
             ]);
             $this->storage()->delete($this->reservationPath($sitemapSet->generationId));
 
@@ -118,6 +119,14 @@ final class SitemapPublicationStore
                 ], is_string(...))),
             );
         });
+    }
+
+    /** Whether a site's published set still belongs to a site visitors can open: not one deleted or switched off since. */
+    public function isPublishedByLiveSite(string $domainKey): bool
+    {
+        $siteKey = $this->siteKeyForDomain($domainKey);
+
+        return $siteKey === null || Site::query()->enabled()->whereKey($siteKey)->exists();
     }
 
     public function isCurrentGeneration(string $siteKey, string $generationId): bool
@@ -447,6 +456,33 @@ final class SitemapPublicationStore
     }
 
     /**
+     * An address belongs to one site. A site deleted or moved away from it leaves its entry behind, and that entry
+     * would keep answering for the site that has the address now.
+     *
+     * @param  array<array-key, mixed>  $sites
+     * @return array<array-key, mixed>
+     */
+    private function withoutAddressesOf(StagedSitemapSetData $sitemapSet, array $sites): array
+    {
+        $published = [];
+
+        foreach ($sitemapSet->domains as $domain) {
+            $published[$domain->domainKey] = true;
+        }
+
+        foreach ($sites as $siteKey => $site) {
+            if ((string) $siteKey === $sitemapSet->siteKey || ! is_array($site) || ! is_array($site['domains'] ?? null)) {
+                continue;
+            }
+
+            $site['domains'] = array_diff_key($site['domains'], $published);
+            $sites[$siteKey] = $site;
+        }
+
+        return $sites;
+    }
+
+    /**
      * @param  list<string>  $protectedGenerationIds
      */
     private function pruneSiteGenerationDirectories(string $siteKey, array $protectedGenerationIds): void
@@ -506,13 +542,7 @@ final class SitemapPublicationStore
 
     private function isCurrentOrRollbackGeneration(string $generationId): bool
     {
-        foreach ($this->sites($this->manifest()) as $site) {
-            if (is_array($site) && in_array($generationId, [$site['generation_id'] ?? null, $site['rollback_generation_id'] ?? null], true)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($this->sites($this->manifest()), fn ($site): bool => is_array($site) && in_array($generationId, [$site['generation_id'] ?? null, $site['rollback_generation_id'] ?? null], true));
     }
 
     private function reservationPath(string $generationId): string

@@ -11,10 +11,14 @@ use Capell\SiteDiscovery\Actions\NotifyPageUrlChangesAction;
 use Capell\SiteDiscovery\Actions\RequestSiteSitemapRegenerationAction;
 use Capell\SiteDiscovery\Providers\SiteDiscoveryServiceProvider;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
-use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
+/**
+ * Every save has its own job, and they may run side by side: asking for the sitemap is one atomic claim per site, so
+ * a burst of saves still builds it once. A lock here only made the jobs of a large import wait for each other until
+ * they had no tries left.
+ */
 class RegenerateSitemapsOnPageSaved implements ShouldQueueAfterCommit
 {
     public int $tries = 3;
@@ -41,28 +45,13 @@ class RegenerateSitemapsOnPageSaved implements ShouldQueueAfterCommit
         });
     }
 
-    /**
-     * @return list<WithoutOverlapping>
-     */
-    public function middleware(PageSaved $event): array
-    {
-        return [(new WithoutOverlapping($this->overlapKey($event->page->site_id)))->releaseAfter(10)->expireAfter(120)->shared()];
-    }
-
     public function failed(PageSaved $event, ?Throwable $exception): void
     {
         Log::error('Queued page save sitemap update failed permanently.', [
             'page_id' => $event->page->getKey(),
             'site_id' => $event->page->site_id,
-            'exception_class' => $exception !== null ? $exception::class : null,
+            'exception_class' => $exception instanceof Throwable ? $exception::class : null,
             'exception_code' => $exception?->getCode(),
         ]);
-    }
-
-    private function overlapKey(mixed $siteId): string
-    {
-        return is_int($siteId) || is_string($siteId)
-            ? 'capell-site-discovery:sitemap-lifecycle:site:' . $siteId
-            : 'capell-site-discovery:sitemap-lifecycle:' . self::class;
     }
 }

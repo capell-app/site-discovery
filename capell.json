@@ -239,6 +239,11 @@
         ],
         "screenshots": [
             {
+                "path": "docs/screenshots/site-discovery-close-up.webp",
+                "alt": "Public site map page listing the pages What is on, Repair café and Visit.",
+                "caption": "Visitors and search engines find every page from one list."
+            },
+            {
                 "path": "docs/assets/marketplace/extension-card.jpg",
                 "alt": "Site Discovery listing card with two admin windows showing Pages and Sites lists with Generate sitemap buttons",
                 "caption": "Listing artwork for the package, not a view of the working admin."

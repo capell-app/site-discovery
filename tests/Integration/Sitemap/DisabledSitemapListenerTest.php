@@ -93,19 +93,25 @@ it('generates no new-site sitemap while Site Discovery is disabled, and generate
             $this->incrementalSiteIds[] = $site->id;
         }
     };
-    $listener = new RegenerateSitemapsOnSiteCreated($generator);
+    app()->instance(XmlSitemapGenerator::class, $generator);
+    // The domain the site was made with already asked for a sitemap; that is not what is tested here.
+    defer()->invoke();
+    $generator->incrementalSiteIds = [];
+    $listener = new RegenerateSitemapsOnSiteCreated;
     $event = new SiteCreated($site, ['name' => 'Example Site', 'language_id' => $language->id]);
 
     CapellCore::markPackageDisabled(SiteDiscoveryServiceProvider::$packageName);
 
     expect($listener->shouldQueue($event))->toBeFalse();
     $listener->handle($event);
+    defer()->invoke();
     expect($generator->incrementalSiteIds)->toBe([]);
 
     CapellCore::markPackageInstalled(SiteDiscoveryServiceProvider::$packageName);
 
     expect($listener->shouldQueue($event))->toBeTrue();
     $listener->handle($event);
+    defer()->invoke();
     expect($generator->incrementalSiteIds)->toBe([$site->id]);
 });
 

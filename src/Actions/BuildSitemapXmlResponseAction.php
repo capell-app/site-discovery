@@ -29,6 +29,9 @@ final class BuildSitemapXmlResponseAction
         $filename = $this->filename($request, $sitemapPrefix);
         $domainKey = $this->domainKey($request, $sitemapPrefix);
         $publicationStore = resolve(SitemapPublicationStore::class);
+
+        abort_unless($publicationStore->isPublishedByLiveSite($domainKey), 404);
+
         $filePath = $publicationStore->resolveFilePath($domainKey, $filename);
         $storage = Storage::disk($disk);
 

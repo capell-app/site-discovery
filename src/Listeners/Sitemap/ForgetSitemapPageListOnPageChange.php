@@ -11,8 +11,10 @@ use Capell\Core\Events\PageDeleted;
 use Capell\Core\Events\PageSaved;
 use Capell\Core\Models\Page;
 use Capell\Core\Models\PageUrl;
+use Capell\Core\Models\Site;
 use Capell\Core\Models\Translation;
 use Capell\SiteDiscovery\Actions\ForgetSitemapPageListAction;
+use Capell\SiteDiscovery\Actions\RequestSiteSitemapRegenerationAction;
 use Capell\SiteDiscovery\Providers\SiteDiscoveryServiceProvider;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 use Illuminate\Database\Eloquent\Model;
@@ -52,6 +54,8 @@ final class ForgetSitemapPageListOnPageChange implements ShouldHandleEventsAfter
      */
     public function onPlannedTime(FrontendSurrogateKeysInvalidated $event): void
     {
+        $this->rebuildSitemapFor($event->surrogateKeys);
+
         if ($event->withdrawal instanceof PublicModelWithdrawalData) {
             $model = Relation::getMorphedModel($event->withdrawal->morphClass) ?? $event->withdrawal->morphClass;
 
@@ -68,6 +72,35 @@ final class ForgetSitemapPageListOnPageChange implements ShouldHandleEventsAfter
             if (preg_match('/^site-(\d+)$/', $key, $matches) === 1) {
                 $this->forget($matches[1]);
             }
+        }
+    }
+
+    /**
+     * The XML sitemap is a stored file, so it is built again for a page or article that opened or closed. Core then
+     * names both the record and its site. A change of theme or settings names the site alone and moves no address.
+     *
+     * @param  list<string>  $keys
+     */
+    private function rebuildSitemapFor(array $keys): void
+    {
+        if (! array_any($keys, static fn (string $key): bool => preg_match('/^page-\d+$/', $key) === 1)) {
+            return;
+        }
+
+        foreach ($keys as $key) {
+            if (preg_match('/^site-(\d+)$/', $key, $matches) !== 1) {
+                continue;
+            }
+
+            $siteId = (int) $matches[1];
+
+            RunUnderPackageAdmissionAction::run(SiteDiscoveryServiceProvider::$packageName, static function () use ($siteId): void {
+                $site = Site::query()->find($siteId);
+
+                if ($site instanceof Site) {
+                    RequestSiteSitemapRegenerationAction::run($site);
+                }
+            });
         }
     }
 

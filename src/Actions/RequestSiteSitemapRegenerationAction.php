@@ -70,6 +70,12 @@ final class RequestSiteSitemapRegenerationAction
         return true;
     }
 
+    /** Whether the queue keeps a job until later. The sync, deferred and background queues ignore the delay. */
+    public function canAskAgainLater(): bool
+    {
+        return ! resolve(QueueFactory::class)->connection() instanceof SyncQueue;
+    }
+
     private function queueRunsJobsInline(): bool
     {
         $connection = resolve(QueueFactory::class)->connection();
